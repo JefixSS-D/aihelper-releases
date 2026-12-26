@@ -2,6 +2,7 @@ package local.evohelper.chat;
 
 import local.evohelper.Config;
 import local.evohelper.EvoHelperClient;
+import local.evohelper.Toasts;
 import local.evohelper.data.DataManager;
 import local.evohelper.data.PlayerData;
 import net.minecraft.network.chat.Component;
@@ -43,6 +44,22 @@ public final class ChatListener {
 		Config cfg = Config.get();
 		if (!cfg.active()) return;
 		lines++;
+
+		// Иногда сервер пишет статистику прямо в чат: «Никнейм: X | Клан: Y | Уровень: 12».
+		// Тогда меню можно вообще не открывать — забираем данные из строки.
+		if (line.contains("Клан") && (line.contains("Уровень") || line.contains("Никнейм"))) {
+			String nick = ChatParser.field(line, "Никнейм", "Ник", "Игрок");
+			String clan = ChatParser.field(line, "Клан", "Группировка");
+			int level = ChatParser.intField(line, "Уровень", "Ур.");
+			if (!nick.isBlank() && !clan.isBlank() && nick.matches("[A-Za-z0-9_]{2,16}")) {
+				boolean mismatch = DataManager.applyStats(nick, clan, level);
+				if (mismatch && cfg.report_mismatch) {
+					Toasts.bad("Клан изменился: " + nick, clan);
+				}
+				push(new Seen(line, nick, clan, level, true));
+				return;
+			}
+		}
 
 		ChatParser.Line p = ChatParser.parse(line);
 		if (p == null) {

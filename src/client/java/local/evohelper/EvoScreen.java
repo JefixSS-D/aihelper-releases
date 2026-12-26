@@ -649,7 +649,7 @@ public final class EvoScreen extends Screen {
 					return;
 				}
 				Minecraft mc = Minecraft.getInstance();
-				if (mc.player != null) mc.player.connection.sendChat(last);
+				if (mc.getConnection() != null) mc.getConnection().sendChat(last);
 			})
 		), mx, my);
 		if (!Ai.error.isBlank()) y = paragraph(g, "Ошибка: " + Ai.error, y, RED);

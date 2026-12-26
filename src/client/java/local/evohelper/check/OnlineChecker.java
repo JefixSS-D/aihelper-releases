@@ -141,7 +141,7 @@ public final class OnlineChecker {
 		if (!running) return;
 		Minecraft mc = Minecraft.getInstance();
 		LocalPlayer player = mc.player;
-		if (player == null || player.connection == null) {
+		if (player == null || mc.getConnection() == null) {
 			stop("нет подключения к серверу");
 			return;
 		}
@@ -163,7 +163,7 @@ public final class OnlineChecker {
 		Config cfg = Config.get();
 		String command = cfg.stats_command.replace("{nick}", nick);
 		try {
-			player.connection.sendCommand(command.startsWith("/") ? command.substring(1) : command);
+			mc.getConnection().sendCommand(command.startsWith("/") ? command.substring(1) : command);
 		} catch (Throwable t) {
 			EvoHelperClient.LOG.warn("Не удалось отправить команду проверки", t);
 		}

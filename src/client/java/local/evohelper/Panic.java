@@ -29,13 +29,9 @@ public final class Panic {
 		}
 		var mc = Minecraft.getInstance();
 		if (mc.player != null) {
-			if (value) {
-				mc.player.displayClientMessage(net.minecraft.network.chat.Component.literal(
-					"§c[EvoHelper] паник-мод включён: подсветка, HUD и проверки выключены"), true);
-			} else {
-				mc.player.displayClientMessage(net.minecraft.network.chat.Component.literal(
-					"§a[EvoHelper] паник-мод выключен: всё снова работает"), true);
-			}
+			mc.player.sendSystemMessage(net.minecraft.network.chat.Component.literal(value
+				? "§c[EvoHelper] паник-мод включён: подсветка, HUD и проверки выключены"
+				: "§a[EvoHelper] паник-мод выключен: всё снова работает"));
 		}
 		EvoHelperClient.LOG.info("Паник-мод: {}", value ? "включён" : "выключен");
 	}
