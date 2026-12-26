@@ -1,0 +1,19 @@
+{
+	"schemaVersion": 1,
+	"id": "evohelper",
+	"version": "${version}",
+	"name": "EvoHelper",
+	"description": "Клиентский помощник: сбор игроков по кланам из чата, проверка онлайна и клана через /statistics, подсветка кланов и врагов (не сквозь стены), таймеры ивентов, паник-мод, автообновление и необязательный ИИ-помощник.",
+	"authors": ["you"],
+	"license": "CC0-1.0",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["local.evohelper.EvoHelperClient"]
+	},
+	"depends": {
+		"fabricloader": ">=0.19.1",
+		"minecraft": "~26.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

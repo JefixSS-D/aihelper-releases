@@ -1,0 +1,16 @@
+# сборка
+build/
+out/
+.gradle/
+run/
+
+# артефакты и материалы (исходники других модов, скачанные jar-ы)
+google_drive/
+work/
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# ide
+.idea/
+*.iml
+.vscode/
