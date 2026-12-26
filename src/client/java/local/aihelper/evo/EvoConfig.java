@@ -50,7 +50,7 @@ public final class EvoConfig {
 	// ------------------------------------------------------------ подсветка
 	public boolean highlight = true;
 	public boolean highlight_players = true;
-	/** Сквозь стены. По умолчанию выключено — рамка уважает глубину. */
+	/** Прозрачность рамки, %. Сквозь стены нельзя — глубина проверяется всегда. */
 	public int highlight_alpha = 26;
 	public int highlight_range = 64;
 	public String default_clan_color = "#4DA3FF";
@@ -59,6 +59,22 @@ public final class EvoConfig {
 	public Map<String, String> clan_colors = new LinkedHashMap<>();
 	public List<String> enemies = new ArrayList<>();
 	public List<String> friends = new ArrayList<>();
+
+	// ------------------------------------------------------------ ИИ
+	/** Свой промт: подмешивается к системной инструкции чата и аналитика. */
+	public String ai_prompt = "";
+	/** Передавать ИИ данные кланов (база, присутствие) — так она делает выводы по фактам. */
+	public boolean ai_use_clans = true;
+	/** Просить ИИ сначала подумать, потом ответить коротко. */
+	public boolean ai_think = true;
+	/** Ответы кратко. */
+	public boolean ai_short = false;
+	/** Лимит символов в ответе ИИ-аналитика. */
+	public int ai_max_chars = 1200;
+	/** Как часто снимать присутствие игроков, сек. */
+	public int presence_scan_sec = 5;
+	/** Готовые разборы кланов от ИИ: клан → текст тактики. */
+	public Map<String, String> clan_tactics = new LinkedHashMap<>();
 
 	// ------------------------------------------------------------ таймеры
 	public boolean timers = true;

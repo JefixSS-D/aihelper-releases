@@ -1,5 +1,8 @@
 package local.aihelper;
 
+import local.aihelper.evo.ClanAnalyst;
+import local.aihelper.evo.EvoConfig;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
@@ -24,6 +27,29 @@ public final class Assistant {
       return (Boolean)BUSY.getOrDefault(mode, false);
    }
 
+   /** Системная инструкция чата: персона + свой промт + факты по кланам. */
+   private static String chatPersona() {
+      EvoConfig cfg = EvoConfig.get();
+      StringBuilder sb = new StringBuilder(
+         "Ты помощник по кланам игрового сервера Minecraft. Общаешься по-русски, коротко и по делу: "
+            + "разбираешь активность кланов, предлагаешь тактику, отвечаешь на вопросы про базу игроков. "
+            + "Не выдумывай ники и цифры — бери только из данных ниже."
+      );
+      if (cfg.ai_prompt != null && !cfg.ai_prompt.isBlank()) {
+         sb.append("\n\nПРОМТ ПОЛЬЗОВАТЕЛЯ:\n").append(cfg.ai_prompt.trim());
+      }
+      if (cfg.ai_use_clans) {
+         String facts = ClanAnalyst.facts("");
+         if (!facts.isBlank()) {
+            if (facts.length() > 3000) facts = facts.substring(0, 3000) + "\n…";
+            sb.append("\n\nДАННЫЕ КЛАНОВ:\n").append(facts);
+         }
+      }
+      if (cfg.ai_think) sb.append("\n\nСначала подумай над данными молча, в ответ выведи только итог.");
+      if (cfg.ai_short) sb.append("\nОтвечай кратко.");
+      return sb.toString();
+   }
+
    public static void send(Assistant.Mode mode, String text) {
       send(mode, text, null);
    }
@@ -42,8 +68,7 @@ public final class Assistant {
          BUSY.put(mode, true);
          String relevant = Knowledge.forPrompt(dialog + text);
          String system = mode == Assistant.Mode.CHAT
-            ? "Ты помощник стаффа игрового сервера Minecraft. Просто общаешься со стаффом по-русски: отвечаешь на вопросы про сервер, советуешь, объясняешь. Опирайся на базу знаний ниже, ничего не выдумывай, если не знаешь - скажи об этом. Базу ты здесь не меняешь: для правок есть отдельный редактор.\n\nПОДХОДЯЩИЕ ЗАПИСИ БАЗЫ:\n"
-               + relevant
+            ? Assistant.chatPersona() + "\n\nПОДХОДЯЩИЕ ЗАПИСИ БАЗЫ:\n" + relevant
             : "Ты редактор базы знаний помощника стаффа игрового сервера. Меняй базу только по просьбе стаффа, ничего не выдумывай, делай минимум правок: не больше 3 и без пересказов одного и того же вопроса разными словами. Верни только JSON: {\"reply\": короткий ответ стаффу, \"edits\": [{\"op\": \"set\"|\"delete\"|\"rule\", \"q\": вопрос, \"a\": ответ или текст правила}]}. set - добавить или заменить ответ на вопрос, delete - удалить вопрос, rule - правило поведения. Если менять нечего, edits пустой.\n\nПРАВИЛА:\n"
                + Config.get().ai_rules
                + "\n\nПОДХОДЯЩИЕ ЗАПИСИ БАЗЫ:\n"

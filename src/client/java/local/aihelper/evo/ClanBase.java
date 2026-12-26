@@ -67,6 +67,11 @@ public final class ClanBase {
 		if (now - dirtyAt > 3000L && now - savedAt > 3000L) save();
 	}
 
+	/** Пометить базу изменённой — сохранение произойдёт в tick(). */
+	public static void requestSave() {
+		touch();
+	}
+
 	private static void touch() {
 		if (dirtyAt == 0L) dirtyAt = System.currentTimeMillis();
 	}

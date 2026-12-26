@@ -93,7 +93,8 @@ public final class AuthManager {
    }
 
    public static boolean isEnforced() {
-      return !bakedUrl.isEmpty();
+      // Пароль устройства и привязка устройств из EvoHelper убраны.
+      return false;
    }
 
    public static String serverUrl() {
@@ -153,11 +154,12 @@ public final class AuthManager {
    }
 
    public static boolean isLocked() {
-      return state == AuthManager.State.LOCKED;
+      // Замок отключён: мод всегда доступен, пароля нет.
+      return false;
    }
 
    public static boolean isUnlocked() {
-      return state == AuthManager.State.NOT_CONFIGURED || state == AuthManager.State.UNLOCKED || state == AuthManager.State.OFFLINE_GRACE;
+      return true;
    }
 
    public static synchronized void setCustomServerUrl(String raw) {

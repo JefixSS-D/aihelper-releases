@@ -1,9 +1,11 @@
 package local.aihelper;
 
 import com.mojang.blaze3d.platform.InputConstants.Type;
+import local.aihelper.evo.ClanAnalyst;
 import local.aihelper.evo.ClanBase;
 import local.aihelper.evo.ClanChecker;
 import local.aihelper.evo.ClanPlayer;
+import local.aihelper.evo.ClanPresence;
 import local.aihelper.evo.ClanTimers;
 import local.aihelper.evo.EvoConfig;
 import java.io.IOException;
@@ -52,6 +54,16 @@ public final class AiMenuView {
    public static final int LOGICAL_H = 290;
    private final UiInput.Factory inputFactory;
    private final Runnable onCloseAction;
+   private UiInput aiPromptBox;
+   private UiInput baseSearch;
+   private UiInput editNick;
+   private UiInput editClan;
+   private UiInput editLevel;
+   private UiInput editNote;
+   private String editTarget = "";
+   private String baseSearchText = "";
+   private String statsClan = "";
+   private boolean baseByClan = true;
    private final Consumer<UiInput> onFocusAction;
    private final boolean overlayMode;
    private int screenW = 470;
@@ -59,7 +71,8 @@ public final class AiMenuView {
    private UiCanvas lastCanvas;
    private UiInput focusedInput;
    private final List<AiMenuView.Hit> hits = new ArrayList();
-   private static AiMenuView.Tab tab = AiMenuView.Tab.LOG;
+   private static AiMenuView.Tab tab = AiMenuView.Tab.OVERVIEW;
+   private static AiMenuView.AiSub aiSub = AiMenuView.AiSub.KEYS;
    private int px;
    private int py;
    private int pw;
@@ -333,6 +346,15 @@ public final class AiMenuView {
          EvoConfig.save();
       });
       this.timerNameBox = this.box("название таймера", 32, "", v -> {});
+      this.aiPromptBox = this.box("свой промт для ИИ", 2000, EvoConfig.get().ai_prompt, v -> {
+         EvoConfig.get().ai_prompt = v == null ? "" : v;
+         EvoConfig.save();
+      });
+      this.baseSearch = this.box("поиск по нику или клану", 32, this.baseSearchText, v -> this.baseSearchText = v);
+      this.editNick = this.box("ник", 16, "", v -> {});
+      this.editClan = this.box("клан", 24, "", v -> {});
+      this.editLevel = this.box("уровень", 4, "1", v -> {});
+      this.editNote = this.box("заметка", 64, "", v -> {});
       this.repoBox = this.box("JefixSS-D/EvoHelper", 80, Config.get().update_repo, v -> {
          if (v != null && !v.isBlank()) {
             Config.get().update_repo = v.trim();
@@ -454,16 +476,12 @@ public final class AiMenuView {
             }
 
             this.text(g, t.title, this.px + 14, ty + 2, on ? accentText() : -6642248);
-            if (t == AiMenuView.Tab.AUTOSEND && Config.get().autosend_enabled && AutoSender.activeCount() > 0) {
-               rounded(g, this.px + 92 - 15, ty + 3, 5, 5, -13315175);
-            }
-
-            if (t == AiMenuView.Tab.TEACH && !Learner.PENDING.isEmpty()) {
+            if (t == AiMenuView.Tab.CHECK && ClanChecker.running()) {
                rounded(g, this.px + 92 - 15, ty + 3, 5, 5, -278748);
             }
 
-            if (t == AiMenuView.Tab.REVIEW && !Review.ITEMS.isEmpty()) {
-               rounded(g, this.px + 92 - 15, ty + 3, 5, 5, -13315175);
+            if (t == AiMenuView.Tab.STATS && ClanAnalyst.running(this.statsClan)) {
+               rounded(g, this.px + 92 - 15, ty + 3, 5, 5, -278748);
             }
 
             if (t == AiMenuView.Tab.SETTINGS && (Updater.hasStaged() || Updater.hasUpdate())) {
@@ -503,9 +521,7 @@ public final class AiMenuView {
          this.text(g, "×", this.px + this.pw - 23 + (16 - g.width("×")) / 2, this.py + 11, xHover ? -1 : -6642248);
          this.hits.add(new AiMenuView.Hit(this.px + this.pw - 23, this.py + 7, 16, 16, this.onCloseAction));
          float max = Math.max(0, this.contentHeight - this.vh);
-         if (tab == AiMenuView.Tab.CHAT && this.stickChat
-            || tab == AiMenuView.Tab.ASSIST && this.stickAssist
-            || tab == AiMenuView.Tab.EDITOR && this.stickEditor) {
+         if (tab == AiMenuView.Tab.AI && this.stickAssist) {
             this.target[i] = max;
          }
 
@@ -515,7 +531,7 @@ public final class AiMenuView {
             this.scroll[i] = this.target[i];
          }
 
-         if (tab != AiMenuView.Tab.LOG) {
+         if (tab != AiMenuView.Tab.AI) {
             this.editEntry = null;
          }
 
@@ -529,19 +545,11 @@ public final class AiMenuView {
 
          int bottom = switch (tab) {
             case OVERVIEW -> this.drawEvoOverview(g, top, mx, mouseY);
-            case LOG -> this.drawLog(g, top, mx, mouseY);
-            case CHAT -> this.drawChat(g, top, mx, mouseY);
-            case AUTOSEND -> this.drawAutoSend(g, top, mx, mouseY);
-            case FILTER -> this.drawFilter(g, top, mx, mouseY);
-            case ASSIST -> this.drawAssist(g, top, mx, mouseY, Assistant.Mode.CHAT);
-            case EDITOR -> this.drawAssist(g, top, mx, mouseY, Assistant.Mode.EDITOR);
-            case TEACH -> this.drawTeach(g, top, mx, mouseY);
-            case BASE -> this.drawBase(g, top, mx, mouseY);
-            case GAPS -> this.drawGaps(g, top, mx, mouseY);
-            case AIS -> this.drawAis(g, top, mx, mouseY);
-            case REVIEW -> this.drawReview(g, top, mx, mouseY);
-            case STATS -> this.drawStats(g, top, mx, mouseY);
+            case AI -> this.drawEvoAI(g, top, mx, mouseY);
             case CLANS -> this.drawEvoClans(g, top, mx, mouseY);
+            case BASE -> this.drawEvoBase(g, top, mx, mouseY);
+            case EDITOR -> this.drawEvoEditor(g, top, mx, mouseY);
+            case STATS -> this.drawEvoStats(g, top, mx, mouseY);
             case CHECK -> this.drawEvoCheck(g, top, mx, mouseY);
             case HIGHLIGHT -> this.drawEvoHighlight(g, top, mx, mouseY);
             case TIMERS -> this.drawEvoTimers(g, top, mx, mouseY);
@@ -956,7 +964,7 @@ public final class AiMenuView {
    }
 
    private void drawPopup(UiCanvas g, int mx, int my) {
-      if (this.popup != null && tab == AiMenuView.Tab.CHAT) {
+      if (this.popup != null) {
          ChatListener.RawLine r = this.popup.line();
          String[] labels = new String[]{"Добавить ответ", "Это вопрос: ответить", "Это не вопрос, пропускать такие", "Игнорировать ник", "Копировать текст"};
          Runnable[] actions = new Runnable[]{() -> this.teachFrom(r.message(), ""), () -> {
@@ -1007,7 +1015,7 @@ public final class AiMenuView {
       this.editingQuestion = null;
       this.teachQ.setValue(question);
       this.teachA.setValue(answer);
-      this.setTab(AiMenuView.Tab.TEACH);
+      this.setTab(AiMenuView.Tab.OVERVIEW);
       this.flash("Исправьте ответ и нажмите «Добавить в базу»", -278748);
    }
 
@@ -1131,7 +1139,7 @@ public final class AiMenuView {
       y += 19;
       this.button(g, "Выбрать ответы из буфера (окно сравнения)", this.vx, y, this.vw, 15, mx, my, true, () -> {
          int n = QuestionsIO.reviewClipboard("Импорт " + Review.nextImportNumber());
-         this.setTab(AiMenuView.Tab.REVIEW);
+         this.setTab(AiMenuView.Tab.OVERVIEW);
          this.flash(n == 0 ? "Нечего сравнивать: нет пар или всё уже так же в базе" : "Открыто окно выбора: вопросов " + n, n == 0 ? -278748 : -13315175);
       });
       return y + 21;
@@ -2482,7 +2490,7 @@ public final class AiMenuView {
       List<Stats.QSummary> missList = Stats.missedQuestions(8);
       rounded(g, this.vx, y, this.vw, 18, -15065302);
       this.text(g, "Нет ответа — пробелы базы (" + missList.size() + ")", this.vx + 8, y + 5, -278748);
-      this.button(g, "Пробелы", this.vx + this.vw - 58, y + 2, 54, 14, mx, my, false, () -> this.setTab(AiMenuView.Tab.GAPS));
+      this.button(g, "Пробелы", this.vx + this.vw - 58, y + 2, 54, 14, mx, my, false, () -> this.setTab(AiMenuView.Tab.OVERVIEW));
       y += 21;
       if (missList.isEmpty()) {
          y = this.paragraph(g, "Отлично — вопросов без ответа пока не зафиксировано!", y, -10194810) + 4;
@@ -2603,10 +2611,10 @@ public final class AiMenuView {
 
    private int drawSettings(UiCanvas g, int y, int mx, int my) {
       Config cfg = Config.get();
-      String[] sections = new String[]{"Общие", "Ответы", "Увед.", "Вид", "TG", "Защита"};
-      int w = (this.vw - 20) / 6;
+      String[] sections = new String[]{"Общие", "Ответы", "Увед.", "Вид"};
+      int w = (this.vw - 12) / 4;
 
-      for (int i = 0; i < 6; i++) {
+      for (int i = 0; i < 4; i++) {
          int n = i;
          this.button(g, sections[i], this.vx + i * (w + 4), y, w, 15, mx, my, this.section == i, () -> this.section = n);
       }
@@ -2844,7 +2852,7 @@ public final class AiMenuView {
             y = this.field(g, "Не отвечать никам (через запятую)", this.ignore, y);
             rounded(g, this.vx, y, this.vw, 20, -15065302);
             this.text(g, "Фраз в фильтре: " + cfg.ignored_phrases.size(), this.vx + 8, y + 6, -920071);
-            this.button(g, "Открыть", this.vx + this.vw - 134, y + 3, 66, 14, mx, my, true, () -> this.setTab(AiMenuView.Tab.FILTER));
+            this.button(g, "Открыть", this.vx + this.vw - 134, y + 3, 66, 14, mx, my, true, () -> this.setTab(AiMenuView.Tab.SETTINGS));
             this.button(g, "Очистить", this.vx + this.vw - 64, y + 3, 60, 14, mx, my, false, () -> {
                cfg.ignored_phrases.clear();
                Config.save();
@@ -3102,37 +3110,6 @@ public final class AiMenuView {
             this.button(g, key, this.vx + this.vw - 92, y + 3, 88, 14, mx, my, this.binding, () -> this.binding = true);
             yield y + 23;
          }
-         case 4 -> {
-            y = this.toggle(g, "Telegram-бот включён", cfg.tg_enabled, y, mx, my, () -> cfg.tg_enabled = !cfg.tg_enabled);
-            y = this.field(g, "Токен бота", this.tgToken, y);
-            y = this.field(g, "Ваш ID в Telegram", this.tgChat, y);
-            y = this.toggle(g, "Вопросы с кнопками", cfg.tg_questions, y, mx, my, () -> cfg.tg_questions = !cfg.tg_questions);
-            y = this.toggle(g, "Проблемы и ошибки", cfg.tg_problems, y, mx, my, () -> cfg.tg_problems = !cfg.tg_problems);
-            y = this.toggle(g, "Предложения в базу", cfg.tg_learning, y, mx, my, () -> cfg.tg_learning = !cfg.tg_learning);
-            y = this.stepper(
-               g,
-               "Отчёт в Telegram",
-               cfg.tg_digest_hour < 0 ? "выкл" : cfg.tg_digest_hour + ":00",
-               y,
-               mx,
-               my,
-               d -> cfg.tg_digest_hour = Math.max(-1, Math.min(23, cfg.tg_digest_hour + d))
-            );
-            this.button(g, "Проверить Telegram", this.vx, y, 120, 16, mx, my, true, () -> {
-               Config.save();
-               this.tgResult = "Проверяю...";
-               Tg.test().thenAccept(r -> Minecraft.getInstance().execute(() -> this.tgResult = r));
-            });
-            y += 20;
-            y = this.paragraph(g, "Состояние: " + Tg.status + (this.tgResult.isEmpty() ? "" : ". " + this.tgResult), y, -6642248) + 3;
-            yield this.paragraph(
-               g,
-               "Панель управления в Telegram: команда /menu. 1) Напишите @BotFather команду /newbot и скопируйте токен. 2) Вставьте токен, включите бота. 3) Напишите своему боту /start: он пришлёт ваш ID, впишите его выше. Пока ID пуст, бот ничего не выполняет.",
-               y,
-               -10194810
-            );
-         }
-         case 5 -> this.drawAuthSettings(g, y, mx, my);
       };
    }
 
@@ -3174,7 +3151,13 @@ public final class AiMenuView {
             this.statsCmdBox,
             this.ignoreNicksBox,
             this.timerNameBox,
-            this.repoBox
+            this.repoBox,
+            this.aiPromptBox,
+            this.baseSearch,
+            this.editNick,
+            this.editClan,
+            this.editLevel,
+            this.editNote
          }
       );
    }
@@ -3761,16 +3744,8 @@ public final class AiMenuView {
       float max = Math.max(0, this.contentHeight - this.vh);
       float f = (float)Math.max(0.0, Math.min(1.0, (my - this.vy) / this.vh));
       this.target[i] = this.scroll[i] = f * max;
-      if (tab == AiMenuView.Tab.CHAT) {
-         this.stickChat = f > 0.97F;
-      }
-
-      if (tab == AiMenuView.Tab.ASSIST) {
+      if (tab == AiMenuView.Tab.AI) {
          this.stickAssist = f > 0.97F;
-      }
-
-      if (tab == AiMenuView.Tab.EDITOR) {
-         this.stickEditor = f > 0.97F;
       }
    }
 
@@ -3779,16 +3754,8 @@ public final class AiMenuView {
       int i = tab.ordinal();
       float max = Math.max(0, this.contentHeight - this.vh);
       this.target[i] = (float)Math.max(0.0, Math.min(max, this.target[i] - vertical * 24.0));
-      if (tab == AiMenuView.Tab.CHAT) {
-         this.stickChat = this.target[i] >= max - 1.0F;
-      }
-
-      if (tab == AiMenuView.Tab.ASSIST) {
+      if (tab == AiMenuView.Tab.AI) {
          this.stickAssist = this.target[i] >= max - 1.0F;
-      }
-
-      if (tab == AiMenuView.Tab.EDITOR) {
-         this.stickEditor = this.target[i] >= max - 1.0F;
       }
 
       return true;
@@ -3890,6 +3857,14 @@ public final class AiMenuView {
    // Всё это — вкладки той же оболочки AiHelper (тот же сайдбар, карточки и ввод).
 
    /** Кнопки в строку с переносом. */
+   /** "1 ч 20 мин" из секунд. */
+   private String evoHm(long seconds) {
+      long mins = seconds / 60L;
+      if (mins <= 0L) return "—";
+      if (mins < 60L) return mins + " мин";
+      return (mins / 60L) + " ч " + (mins % 60L) + " мин";
+   }
+
    private int evoButtons(UiCanvas g, int y, int mx, int my, String[] labels, Runnable[] actions) {
       int x = this.vx;
       int lineY = y;
@@ -4278,6 +4253,410 @@ public final class AiMenuView {
       );
    }
 
+   /** Под-вкладки раздела «ИИ». */
+   private enum AiSub {
+      KEYS("Ключи"),
+      PROMPT("Промт"),
+      CHAT("Чат"),
+      SETUP("Настройки");
+
+      final String title;
+
+      AiSub(String title) {
+         this.title = title;
+      }
+   }
+
+   /** Раздел «ИИ»: ключи, промт, чат и настройки в одном месте. */
+   private int drawEvoAI(UiCanvas g, int y, int mx, int my) {
+      AiSub[] subs = AiSub.values();
+      int w = (this.vw - (subs.length - 1) * 4) / subs.length;
+      for (int i = 0; i < subs.length; i++) {
+         AiSub sub = subs[i];
+         this.button(g, sub.title, this.vx + i * (w + 4), y, w, 15, mx, my, aiSub == sub, () -> aiSub = sub);
+      }
+      y += 21;
+      return switch (aiSub) {
+         case KEYS -> this.drawAis(g, y, mx, my);
+         case PROMPT -> this.drawEvoPrompt(g, y, mx, my);
+         case CHAT -> this.drawAssist(g, y, mx, my, Assistant.Mode.CHAT);
+         case SETUP -> this.drawEvoAiSetup(g, y, mx, my);
+      };
+   }
+
+   /** Окно своего промта. */
+   private int drawEvoPrompt(UiCanvas g, int y, int mx, int my) {
+      EvoConfig cfg = EvoConfig.get();
+      y = this.paragraph(
+         g,
+         "Твой промт добавляется к инструкции нейросети — и в чате, и в разборе кланов. Пусто = встроенные правила.",
+         y,
+         GREY
+      );
+      y = this.field(g, "Промт", this.aiPromptBox, y);
+      y = this.evoButtons(
+         g,
+         y,
+         mx,
+         my,
+         new String[]{"Аналитик кланов", "Тактик", "Кратко", "Очистить"},
+         new Runnable[]{
+            () -> this.setPrompt("""
+               Ты аналитик кланов в Minecraft. Смотри на часы активности, среднее время в сети,
+               частоту проверок и совпадение клана. Вывод: когда клан активен, сколько их обычно
+               в сети, кто выпадает, когда заходить и чего избегать. Только факты из данных.
+               """),
+            () -> this.setPrompt("""
+               Ты разбираешь клан как противник. По активности и составу предложи тактику:
+               время захода, порядок целей, где ловить по одному, когда отступать.
+               Коротко, пунктами, без общих слов.
+               """),
+            () -> this.setPrompt("Отвечай кратко: 5 пунктов максимум, без вступлений и без повторов вопроса."),
+            () -> this.setPrompt("")
+         }
+      );
+      y += 4;
+      if (cfg.ai_prompt == null || cfg.ai_prompt.isBlank()) {
+         y = this.paragraph(g, "Сейчас работают встроенные правила: активность по часам, слабые часы, тактика.", y, DIM);
+      } else {
+         this.text(g, "Сейчас в работе:", this.vx, y, accentText());
+         y += 11;
+
+         for (String line : this.wrap(cfg.ai_prompt, this.vw, 12)) {
+            this.text(g, line, this.vx, y, WHITE);
+            y += 10;
+         }
+
+         y += 2;
+      }
+
+      return this.paragraph(g, "Промт хранится в config/aihelper/evo.json и уходит только в твою нейросеть.", y, DIM);
+   }
+
+   private void setPrompt(String text) {
+      EvoConfig.get().ai_prompt = text;
+      EvoConfig.save();
+      this.aiPromptBox.setValue(text == null ? "" : text);
+      this.flash(text == null || text.isBlank() ? "Промт очищен (встроенные правила)" : "Промт сохранён", -13315175);
+   }
+
+   /** Настройки ИИ и сбора статистики. */
+   private int drawEvoAiSetup(UiCanvas g, int y, int mx, int my) {
+      EvoConfig cfg = EvoConfig.get();
+      y = this.toggle(g, "Передавать ИИ базу кланов (факты вместо догадок)", cfg.ai_use_clans, y, mx, my, () -> {
+         cfg.ai_use_clans = !cfg.ai_use_clans;
+         EvoConfig.save();
+      });
+      y = this.toggle(g, "Сначала думать, потом отвечать", cfg.ai_think, y, mx, my, () -> {
+         cfg.ai_think = !cfg.ai_think;
+         EvoConfig.save();
+      });
+      y = this.toggle(g, "Отвечать кратко", cfg.ai_short, y, mx, my, () -> {
+         cfg.ai_short = !cfg.ai_short;
+         EvoConfig.save();
+      });
+      y = this.stepper(g, "Лимит разбора, символов", String.valueOf(cfg.ai_max_chars), y, mx, my, d -> {
+         cfg.ai_max_chars = Math.max(200, Math.min(6000, cfg.ai_max_chars + d * 200));
+         EvoConfig.save();
+      });
+      y = this.stepper(g, "Снимать присутствие каждые, сек", String.valueOf(cfg.presence_scan_sec), y, mx, my, d -> {
+         cfg.presence_scan_sec = Math.max(2, Math.min(60, cfg.presence_scan_sec + d * 1));
+         EvoConfig.save();
+      });
+      y += 4;
+      y = this.evoButtons(
+         g,
+         y,
+         mx,
+         my,
+         new String[]{"Сбросить разборы", "Сбросить статистику"},
+         new Runnable[]{
+            () -> {
+               cfg.clan_tactics.clear();
+               EvoConfig.save();
+               this.flash("Разборы кланов удалены", -13315175);
+            },
+            () -> {
+               ClanPresence.reset("");
+               this.flash("Статистика присутствия обнулена", -13315175);
+            }
+         }
+      );
+      return this.paragraph(g, "Ключи и модели — в окне «Ключи». Присутствие считается по таб-листу и проверкам.", y + 4, DIM);
+   }
+
+   /** «База»: все игроки списком, поиск, сортировка, экспорт. */
+   private int drawEvoBase(UiCanvas g, int y, int mx, int my) {
+      y = this.field(g, "Поиск по нику или клану", this.baseSearch, y);
+      int w3 = (this.vw - 8) / 3;
+      this.button(g, this.baseByClan ? "Сортировка: клан" : "Сортировка: онлайн", this.vx, y, w3, 15, mx, my, false, () -> this.baseByClan = !this.baseByClan);
+      this.button(g, "Экспорт", this.vx + w3 + 4, y, w3, 15, mx, my, false, () -> {
+         this.copyClip(ClanBase.exportClans());
+         this.flash("Список кланов скопирован", -13315175);
+      });
+      this.button(g, "Очистить базу", this.vx + 2 * (w3 + 4), y, w3, 15, mx, my, false, () -> {
+         ClanBase.clear();
+         this.flash("База очищена", -298619);
+      });
+      y += 21;
+      String query = this.baseSearchText == null ? "" : this.baseSearchText.trim().toLowerCase(Locale.ROOT);
+      List<ClanPlayer> list = new ArrayList<>();
+      for (ClanPlayer p : ClanBase.all()) {
+         if (query.isEmpty()
+            || p.nick.toLowerCase(Locale.ROOT).contains(query)
+            || (p.clan != null && p.clan.toLowerCase(Locale.ROOT).contains(query))) {
+            list.add(p);
+         }
+      }
+      if (this.baseByClan) {
+         list.sort((a, b) -> {
+            int c = a.clanOrDash().compareToIgnoreCase(b.clanOrDash());
+            return c != 0 ? c : a.nick.compareToIgnoreCase(b.nick);
+         });
+      } else {
+         list.sort((a, b) -> Long.compare(b.onlineSeconds, a.onlineSeconds));
+      }
+      this.text(g, "Записей: " + list.size() + " из " + ClanBase.all().size(), this.vx, y, GREY);
+      y += 12;
+      if (list.isEmpty()) {
+         return this.paragraph(g, "Пусто. Игроки появляются из чата, проверок и редактора.", y, DIM);
+      }
+      int shown = 0;
+
+      for (ClanPlayer p : list) {
+         if (shown++ >= 60) {
+            this.paragraph(g, "…и ещё " + (list.size() - 60) + " записей — уточните поиск", y, DIM);
+            break;
+         }
+         rounded(g, this.vx, y, this.vw, 28, -15065302);
+         this.text(g, g.plainSubstrByWidth(p.nick, this.vw - 130), this.vx + 7, y + 5, p.online ? -13315175 : WHITE);
+         String line2 = p.clanOrDash() + " · ур." + p.level + " · " + p.onlineText() + " · проверок " + p.checks + " · " + p.lastSeenText();
+         this.text(g, g.plainSubstrByWidth(line2, this.vw - 130), this.vx + 7, y + 16, GREY);
+         this.button(g, "Править", this.vx + this.vw - 118, y + 7, 56, 14, mx, my, false, () -> this.loadEditor(p));
+         this.button(g, "Удалить", this.vx + this.vw - 59, y + 7, 52, 14, mx, my, false, () -> {
+            ClanBase.remove(p.nick);
+            this.flash("Удалён: " + p.nick, -298619);
+         });
+         y += 31;
+      }
+
+      return y;
+   }
+
+   /** «Редактор»: ручная правка записи. */
+   private int drawEvoEditor(UiCanvas g, int y, int mx, int my) {
+      EvoConfig cfg = EvoConfig.get();
+      y = this.paragraph(g, "Ручная правка базы: ник, клан, уровень, заметка. Пустой ник — новая запись.", y, GREY);
+      y = this.field(g, "Ник", this.editNick, y);
+      y = this.field(g, "Клан (пусто — без клана)", this.editClan, y);
+      y = this.field(g, "Уровень", this.editLevel, y);
+      y = this.field(g, "Заметка", this.editNote, y);
+      y = this.evoButtons(
+         g,
+         y,
+         mx,
+         my,
+         new String[]{"Сохранить", "Новая", "Удалить", "Враг", "Союзник"},
+         new Runnable[]{
+            this::saveEditor,
+            () -> {
+               this.editTarget = "";
+               this.editNick.setValue("");
+               this.editClan.setValue("");
+               this.editLevel.setValue("1");
+               this.editNote.setValue("");
+               this.flash("Новая запись", -6642248);
+            },
+            () -> {
+               String nick = this.editNick.getValue().trim();
+               if (nick.isEmpty()) {
+                  this.flash("Укажите ник", -278748);
+               } else {
+                  ClanBase.remove(nick);
+                  this.flash("Удалён: " + nick, -298619);
+               }
+            },
+            () -> this.toggleMark(cfg.enemies, "врага"),
+            () -> this.toggleMark(cfg.friends, "союзника")
+         }
+      );
+      y += 6;
+      String nick = this.editNick.getValue().trim();
+      ClanPlayer p = nick.isEmpty() ? null : ClanBase.get(nick);
+      if (p == null) {
+         return this.paragraph(g, "Запись не выбрана. Можно набить ник и нажать «Сохранить» — создам.", y, DIM);
+      }
+      rounded(g, this.vx, y, this.vw, 58, -15065302);
+      this.text(g, p.nick + (p.verified ? "  ✓ клан подтверждён" : ""), this.vx + 8, y + 6, accentText());
+      this.text(g, "Клан: " + p.clanOrDash() + " · ур." + p.level + " · источник: " + p.source, this.vx + 8, y + 17, WHITE);
+      this.text(g, "В сети: " + p.onlineText() + " · проверок " + p.checks + " · " + p.lastSeenText(), this.vx + 8, y + 27, GREY);
+      this.text(g, "Лучшие часы: " + p.bestHours(), this.vx + 8, y + 37, GREY);
+      this.text(
+         g,
+         (cfg.enemies.contains(p.nick) ? "враг" : "") + (cfg.friends.contains(p.nick) ? "  союзник" : ""),
+         this.vx + 8,
+         y + 47,
+         -278748
+      );
+      y += 64;
+      return this.paragraph(g, "Значения из меню статистики перезапишут ручные — так и задумано.", y, DIM);
+   }
+
+   private void loadEditor(ClanPlayer p) {
+      this.editTarget = p.nick;
+      this.editNick.setValue(p.nick);
+      this.editClan.setValue(p.clan == null ? "" : p.clan);
+      this.editLevel.setValue(String.valueOf(p.level));
+      this.editNote.setValue(p.note == null ? "" : p.note);
+      this.setTab(AiMenuView.Tab.EDITOR);
+   }
+
+   private void saveEditor() {
+      String nick = this.editNick.getValue().trim();
+      if (nick.isEmpty()) {
+         this.flash("Укажите ник", -278748);
+         return;
+      }
+      String clan = this.editClan.getValue().trim();
+      int level = 1;
+      try {
+         level = Integer.parseInt(this.editLevel.getValue().trim());
+      } catch (Exception ignored) {
+      }
+      ClanPlayer p = ClanBase.see(nick, clan, Math.max(1, level), "вручную");
+      if (p != null) {
+         p.note = this.editNote.getValue().trim();
+         p.verified = false;
+      }
+      ClanBase.requestSave();
+      this.editTarget = nick;
+      this.flash("Сохранено: " + nick + (clan.isBlank() ? "" : " → " + clan), -13315175);
+   }
+
+   private void toggleMark(List<String> list, String what) {
+      String nick = this.editNick.getValue().trim();
+      if (nick.isEmpty()) {
+         this.flash("Укажите ник", -278748);
+         return;
+      }
+      if (list.remove(nick)) {
+         this.flash(nick + " больше не " + what, -6642248);
+      } else {
+         list.add(nick);
+         this.flash(nick + " отмечен как " + what, -13315175);
+      }
+      EvoConfig.save();
+   }
+
+   /** «Статистика»: клан, активность по часам и разбор от ИИ. */
+   private int drawEvoStats(UiCanvas g, int y, int mx, int my) {
+      Map<String, Integer> clans = ClanBase.clans();
+      List<Entry<String, Integer>> top = new ArrayList<>(clans.entrySet());
+      top.sort((a, b) -> Integer.compare(b.getValue(), a.getValue()));
+      this.text(g, "Клан", this.vx, y, GREY);
+      y += 12;
+      int x = this.vx;
+      int rowH = 15;
+
+      for (int i = 0; i <= top.size() && i <= 9; i++) {
+         String name = i == 0 ? "" : top.get(i - 1).getKey();
+         String label = i == 0 ? "вся база" : name + " " + top.get(i - 1).getValue();
+         int w = Math.max(56, g.width(label) + 12);
+         if (x + w > this.vx + this.vw) {
+            x = this.vx;
+            y += rowH + 3;
+         }
+         this.button(g, label, x, y, w, rowH, mx, my, name.equalsIgnoreCase(this.statsClan), () -> this.statsClan = name);
+         x += w + 4;
+      }
+      y += rowH + 8;
+      String clan = this.statsClan;
+      String title = ClanAnalyst.shortName(clan);
+      int players = ClanPresence.players(clan).size();
+      long[] hours = ClanPresence.hourTotals(clan);
+      long total = 0L;
+      long peak = 0L;
+      int peakHour = -1;
+
+      for (int i = 0; i < 24; i++) {
+         total += hours[i];
+         if (hours[i] > peak) {
+            peak = hours[i];
+            peakHour = i;
+         }
+      }
+
+      rounded(g, this.vx, y, this.vw, 46, -15065302);
+      this.text(g, title + " · игроков " + players + " · в сети сейчас " + ClanPresence.onlineCount(clan), this.vx + 8, y + 6, accentText());
+      this.text(g, "Суммарно в сети: " + this.evoHm(total) + " · проверок: " + ClanPresence.totalChecks(clan), this.vx + 8, y + 17, WHITE);
+      this.text(
+         g,
+         "Средний интервал проверки: " + ClanPresence.intervalText(ClanPresence.avgCheckIntervalSec(clan))
+            + " · видели: " + ClanPresence.agoText(ClanPresence.lastSeenAny(clan)),
+         this.vx + 8,
+         y + 27,
+         GREY
+      );
+      this.text(
+         g,
+         peakHour < 0 ? "Активность: пока нет данных" : "Пик: " + ClanPresence.hourRange(peakHour) + " (" + this.evoHm(peak) + ")",
+         this.vx + 8,
+         y + 37,
+         peakHour < 0 ? DIM : -13315175
+      );
+      y += 52;
+      int bars = 24;
+      int bw = Math.max(4, (this.vw - 12) / bars);
+      int base = y + 30;
+      this.text(g, "Активность по часам", this.vx, y - 8, GREY);
+
+      for (int i = 0; i < bars; i++) {
+         int h = peak <= 0L ? 1 : Math.max(1, Math.round((float) hours[i] / (float) peak * 28.0F));
+         int bx = this.vx + i * bw;
+         rounded(g, bx, base - h, bw - 1, h, i == peakHour ? accent() : -14538698);
+      }
+      this.text(g, "00", this.vx, base + 3, DIM);
+      this.text(g, "12", this.vx + this.vw / 2 - 4, base + 3, DIM);
+      this.text(g, "23", this.vx + this.vw - 8, base + 3, DIM);
+      y = base + 14;
+      String result = ClanAnalyst.result(clan);
+      String error = ClanAnalyst.error(clan);
+      boolean busy = ClanAnalyst.running(clan);
+      this.button(g, busy ? "ИИ думает..." : "Разобрать через ИИ", this.vx, y, 140, 16, mx, my, !busy, () -> {
+         if (!busy) ClanAnalyst.analyze(clan);
+      });
+      this.button(g, "Скопировать", this.vx + 144, y, 82, 16, mx, my, false, () -> {
+         this.copyClip(ClanPresence.report(clan));
+         this.flash("Отчёт скопирован", -13315175);
+      });
+      this.button(g, "Сброс", this.vx + 230, y, 54, 16, mx, my, false, () -> {
+         ClanAnalyst.clear(clan);
+         ClanPresence.reset(clan);
+         this.flash("Статистика клана обнулена", -298619);
+      });
+      y += 22;
+      if (!error.isEmpty()) {
+         y = this.paragraph(g, error, y, -298619);
+      }
+      if (result.isEmpty()) {
+         return this.paragraph(
+            g,
+            busy
+               ? "Отправил данные нейросети, жду разбор."
+               : "Разбора пока нет. Кнопка выше отдаёт ИИ факты: часы активности, время в сети, частоту проверок, состав.",
+            y,
+            DIM
+         );
+      }
+      rounded(g, this.vx, y, this.vw, 1, -13946302);
+      y += 6;
+      for (String line : this.wrap(result, this.vw, 200)) {
+         this.text(g, line, this.vx, y, WHITE);
+         y += 10;
+      }
+      return this.paragraph(g, "Активность в сети: " + ClanPresence.agoText(ClanPresence.lastSeenAny(clan)), y + 2, DIM);
+   }
+
    /** Дашборд: сводка по моду и быстрые переходы. */
    private int drawEvoOverview(UiCanvas g, int y, int mx, int my) {
       EvoConfig cfg = EvoConfig.get();
@@ -4318,12 +4697,12 @@ public final class AiMenuView {
       int bw = (this.vw - 8) / 3;
       int row = y;
       this.button(g, "Кланы", this.vx, row, bw, 16, mx, my, false, () -> this.setTab(AiMenuView.Tab.CLANS));
-      this.button(g, "Проверка", this.vx + bw + 4, row, bw, 16, mx, my, false, () -> this.setTab(AiMenuView.Tab.CHECK));
-      this.button(g, "Подсветка", this.vx + 2 * (bw + 4), row, bw, 16, mx, my, false, () -> this.setTab(AiMenuView.Tab.HIGHLIGHT));
+      this.button(g, "ИИ", this.vx + bw + 4, row, bw, 16, mx, my, false, () -> this.setTab(AiMenuView.Tab.AI));
+      this.button(g, "Статистика", this.vx + 2 * (bw + 4), row, bw, 16, mx, my, false, () -> this.setTab(AiMenuView.Tab.STATS));
       row += 20;
-      this.button(g, "Таймеры", this.vx, row, bw, 16, mx, my, false, () -> this.setTab(AiMenuView.Tab.TIMERS));
-      this.button(g, "Статистика", this.vx + bw + 4, row, bw, 16, mx, my, false, () -> this.setTab(AiMenuView.Tab.STATS));
-      this.button(g, "Настройки", this.vx + 2 * (bw + 4), row, bw, 16, mx, my, false, () -> this.setTab(AiMenuView.Tab.SETTINGS));
+      this.button(g, "Проверка", this.vx, row, bw, 16, mx, my, false, () -> this.setTab(AiMenuView.Tab.CHECK));
+      this.button(g, "Подсветка", this.vx + bw + 4, row, bw, 16, mx, my, false, () -> this.setTab(AiMenuView.Tab.HIGHLIGHT));
+      this.button(g, "Таймеры", this.vx + 2 * (bw + 4), row, bw, 16, mx, my, false, () -> this.setTab(AiMenuView.Tab.TIMERS));
       y = row + 24;
       y = this.toggle(g, "Паник-мод (скрыть всё, меню остаётся на J)", panic, y, mx, my, () -> {
          if (Config.get().safe_mode) {
@@ -4423,19 +4802,11 @@ public final class AiMenuView {
 
    private enum Tab {
       OVERVIEW("Обзор"),
-      LOG("Вопросы"),
-      CHAT("Чат"),
-      AUTOSEND("Авточат"),
-      FILTER("Фильтр"),
-      ASSIST("ИИ-чат"),
-      EDITOR("Редактор"),
-      TEACH("Обучение"),
-      BASE("База"),
-      GAPS("Пробелы"),
-      AIS("Нейросети"),
-      REVIEW("Сравнение"),
-      STATS("Статистика"),
+      AI("ИИ"),
       CLANS("Кланы"),
+      BASE("База"),
+      EDITOR("Редактор"),
+      STATS("Статистика"),
       CHECK("Проверка"),
       HIGHLIGHT("Подсветка"),
       TIMERS("Таймеры"),

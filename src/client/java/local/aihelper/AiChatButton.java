@@ -20,7 +20,7 @@ public final class AiChatButton {
 
    public static void attach(Minecraft client, Screen screen, int scaledWidth) {
       if (!Config.get().safe_mode) {
-         int initW = measureWidth(client.font, ChatListener.readyCount());
+         int initW = measureWidth(client.font, 0);
          int initX = scaledWidth - initW - 6;
          Button hitbox = Button.builder(Component.empty(), b -> {
             if (!Config.get().safe_mode) {
@@ -43,7 +43,7 @@ public final class AiChatButton {
    }
 
    private static int measureWidth(Font font, int ready) {
-      int labelW = font.width("✦ ") + font.width("AI");
+      int labelW = font.width("✦ ") + font.width("Evo");
       if (ready > 0) {
          String badge = ready > 99 ? "99+" : Integer.toString(ready);
          return 7 + labelW + 5 + Math.max(11, font.width(badge) + 6) + 5;
@@ -59,7 +59,7 @@ public final class AiChatButton {
       int accentText = theme[2];
       int selectedBg = theme[3];
       boolean locked = AuthManager.isLocked();
-      int ready = locked ? 0 : ChatListener.readyCount();
+      int ready = 0;
       int w = measureWidth(font, ready);
       int x = screenWidth - w - 6;
       int y = 4;
@@ -82,7 +82,7 @@ public final class AiChatButton {
       int ty = y + 5 + 1;
       int starColor = locked ? -2047936 : (!cfg.enabled ? -1022358 : (cfg.dnd ? -8551791 : accentText));
       g.text(font, "✦", tx, ty, starColor, false);
-      g.text(font, "AI", tx + font.width("✦ "), ty, hover ? -1 : (cfg.dnd ? -5196610 : -1381137), false);
+      g.text(font, "Evo", tx + font.width("✦ "), ty, hover ? -1 : (cfg.dnd ? -5196610 : -1381137), false);
       if (locked) {
          int lx = x + w - 10;
          int ly = y + 6;

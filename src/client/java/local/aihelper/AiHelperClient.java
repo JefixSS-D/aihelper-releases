@@ -4,6 +4,7 @@ import local.aihelper.evo.ClanBase;
 import local.aihelper.evo.ClanCheck;
 import local.aihelper.evo.ClanChecker;
 import local.aihelper.evo.ClanHighlight;
+import local.aihelper.evo.ClanPresence;
 import local.aihelper.evo.ClanTimers;
 import local.aihelper.evo.ClanTracker;
 import local.aihelper.evo.EvoConfig;
@@ -38,38 +39,30 @@ public final class AiHelperClient implements ClientModInitializer {
       ClientLifecycleEvents.CLIENT_STOPPING.register((ClientStopping)client -> {
          DiscordGuard.stop();
          StealthOverlay.shutdown();
-         Tg.goodbye();
          Updater.onStopping();
          ClanBase.save();
          EvoConfig.save();
       });
-      Gaps.load();
-      Tg.start();
       Keys.register();
       ClanHighlight.register();
       Knowledge.load();
       Updater.start();
       DiscordGuard.start();
-      AuthManager.init();
+      // Автоответов в чате, авточата, обучения, Telegram-бота и пароля устройства больше нет:
+      // мод работает как инструмент — кланы, проверки, подсветка, таймеры и ИИ по запросу.
       ClientReceiveMessageEvents.GAME.register((Game)(message, overlay) -> {
          if (!overlay) {
-            ChatListener.onLine(message);
             ClanTracker.onLine(message);
          }
       });
-      ClientReceiveMessageEvents.CHAT.register((Chat)(message, signed, sender, bound, timestamp) -> {
-         ChatListener.onLine(message);
-         ClanTracker.onLine(message);
-      });
-      ClientSendMessageEvents.COMMAND.register(Learner::onCommand);
+      ClientReceiveMessageEvents.CHAT.register((Chat)(message, signed, sender, bound, timestamp) -> ClanTracker.onLine(message));
       ClientTickEvents.END_CLIENT_TICK.register((EndTick)client -> {
-         Learner.tick();
          Updater.tick();
-         AutoSender.tick();
          ClanBase.tick();
          ClanCheck.tick();
          ClanChecker.tick();
          ClanTimers.tick();
+         ClanPresence.tick();
       });
       HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("aihelper", "toasts"), (graphics, delta) -> {
          if (Minecraft.getInstance().gui.screen() == null) {
@@ -85,6 +78,6 @@ public final class AiHelperClient implements ClientModInitializer {
             AiChatButton.attach(client, screen, scaledWidth);
          }
       });
-      LOG.info("AI Helper v{} загружен. Конфиг: {}", Updater.currentVersion(), Config.dir());
+      LOG.info("EvoHelper v{} загружен. Конфиг: {}", Updater.currentVersion(), Config.dir());
    }
 }

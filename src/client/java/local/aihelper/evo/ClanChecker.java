@@ -163,11 +163,13 @@ public final class ClanChecker {
 		if (found == null) {
 			silent++;
 			ClanBase.markOnline(nick, false);
+			if (base != null) base.markCheck(false);
 			addResult(new Result(nick, baseClan, "", false, false));
 		} else {
 			String serverClan = found.clan() == null ? "" : found.clan().trim();
 			boolean mismatch = cfg.clan_recheck && ClanBase.applyStats(nick, serverClan, found.level());
 			ClanBase.markOnline(nick, true);
+			if (base != null) base.markCheck(true);
 			if (mismatch) {
 				mismatches++;
 				if (cfg.report_mismatch) {
