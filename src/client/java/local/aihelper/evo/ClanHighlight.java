@@ -72,12 +72,9 @@ public final class ClanHighlight {
 		}
 		if (!drawn) return;
 
-		if (cfg.highlight_through_walls) {
-			RenderSystem.disableDepthTest();
-			buffers.endBatch(RenderType.lines());
-			RenderSystem.enableDepthTest();
-		} else {
-			buffers.endBatch(RenderType.lines());
-		}
+		// Подсветка сквозь блоки запрещена: конвейер всегда с тестом глубины,
+		// поэтому игрока за стеной не видно. Отключать это возможности нет.
+		RenderSystem.enableDepthTest();
+		buffers.endBatch(RenderType.lines());
 	}
 }

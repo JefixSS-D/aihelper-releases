@@ -51,7 +51,6 @@ public final class EvoConfig {
 	public boolean highlight = true;
 	public boolean highlight_players = true;
 	/** Сквозь стены. По умолчанию выключено — рамка уважает глубину. */
-	public boolean highlight_through_walls = false;
 	public int highlight_alpha = 26;
 	public int highlight_range = 64;
 	public String default_clan_color = "#4DA3FF";
