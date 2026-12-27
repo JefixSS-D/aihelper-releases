@@ -105,6 +105,10 @@ jobs:
             echo '```'
             tail -n 20 build.log
             echo '```'
+            echo 'Артефакт:'
+            echo '```'
+            cat verify.txt 2>/dev/null || echo 'нет данных'
+            echo '```'
             echo 'API 26.2:'
             echo '```'
             head -c 20000 api.txt || true
