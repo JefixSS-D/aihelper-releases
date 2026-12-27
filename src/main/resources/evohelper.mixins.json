@@ -1,0 +1,12 @@
+{
+	"required": false,
+	"minVersion": "0.8",
+	"package": "local.evohelper.mixin",
+	"refmap": "evohelper.refmap.json",
+	"client": [
+		"GlfwPreInitMixin"
+	],
+	"injectors": {
+		"defaultRequire": 0
+	}
+}

@@ -77,6 +77,62 @@ public final class Keys {
       return code.replace('.', ' ').toUpperCase(java.util.Locale.ROOT);
    }
 
+
+   /**
+    * Сырой id клавиши ("key.keyboard.n") — без GLFW.
+    * KeyMapping.getTranslatedKeyMessage() и InputConstants.Key.getDisplayName()
+    * внутри зовут GLFW.glfwGetKeyName. Любой такой вызов до glfwInit кладёт в
+    * очередь GLFW ошибку 0x10001, а 26.2 на первом же шаге GLX._initGlfw падает
+    * с "GLFW error before init" и игра не запускается. Поэтому берём имя клавиши
+    * напрямую из InputConstants.Key.getName(), а к самому объекту лезем рефлексией.
+    */
+   private static String rawId(Object keyObject) {
+      if (keyObject == null) {
+         return null;
+      }
+
+      try {
+         java.lang.reflect.Method name = keyObject.getClass().getMethod("getName");
+         Object value = name.invoke(keyObject);
+         if (value instanceof String s && !s.isBlank()) {
+            return s;
+         }
+         if (value instanceof net.minecraft.network.chat.Component c) {
+            return c.getString();
+         }
+      } catch (Throwable ignored) {
+      }
+
+      return null;
+   }
+
+   private static Object mappingKey(KeyMapping mapping) {
+      for (String field : new String[]{"key", "boundKey", "defaultKey"}) {
+         try {
+            java.lang.reflect.Field f = KeyMapping.class.getDeclaredField(field);
+            f.setAccessible(true);
+            Object value = f.get(mapping);
+            if (value != null) {
+               return value;
+            }
+         } catch (Throwable ignored) {
+         }
+      }
+
+      for (String method : new String[]{"getKey", "getDefaultKey"}) {
+         try {
+            java.lang.reflect.Method m = KeyMapping.class.getMethod(method);
+            Object value = m.invoke(mapping);
+            if (value != null) {
+               return value;
+            }
+         } catch (Throwable ignored) {
+         }
+      }
+
+      return null;
+   }
+
    /** Подпись клавиши открытия меню (по умолчанию N). */
    public static String openKeyLabel() {
       if (open == null) {
@@ -84,10 +140,14 @@ public final class Keys {
       }
 
       try {
-         return label(open.getTranslatedKeyMessage().getString());
+         String raw = rawId(mappingKey(open));
+         if (raw != null) {
+            return label(raw);
+         }
       } catch (Throwable ignored) {
-         return "N";
       }
+
+      return "N";
    }
 
    public static String restoreKeyLabel() {
@@ -97,10 +157,14 @@ public final class Keys {
       }
 
       try {
-         return label(Type.KEYSYM.getOrCreate(code).getDisplayName().getString());
+         String raw = rawId(Type.KEYSYM.getOrCreate(code));
+         if (raw != null) {
+            return label(raw);
+         }
       } catch (Throwable ignored) {
-         return "Key " + code;
       }
+
+      return "Key " + code;
    }
 
    static void register() {

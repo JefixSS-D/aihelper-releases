@@ -78,6 +78,23 @@ jobs:
                   print("\n".join(lines[:120]))
               except Exception as e:
                   print("javap fail:", e)
+          for j in jars:
+              try:
+                  with zipfile.ZipFile(j) as z:
+                      ns = set(z.namelist())
+              except Exception:
+                  continue
+              if "com/mojang/blaze3d/platform/GLX.class" in ns:
+                  for cls in ("com.mojang.blaze3d.platform.GLX", "com.mojang.blaze3d.platform.Window"):
+                      try:
+                          r = subprocess.run(["javap", "-p", "-classpath", j, cls],
+                                             capture_output=True, text=True, timeout=180)
+                          print("### подписи " + cls + ":")
+                          print("\n".join([l for l in r.stdout.splitlines()
+                                            if "_initGlfw" in l or "checkGlfwError" in l]))
+                      except Exception as e:
+                          print("javap fail:", e)
+                  break
           print("### классы подходящие:")
           print("\n".join(sorted(set(hits))[:200]))
           SCRIPT
@@ -154,6 +171,17 @@ jobs:
           name: evohelper-jar
           path: build/libs/*.jar
 
+      - name: Запрет ранних вызовов GLFW в коде
+        run: |
+          hits=$(grep -rn --include=*.java -E "\.(getTranslatedKeyMessage|getDisplayName)\(\)" src/client/java \
+            | grep -v -E "^[^:]+:[0-9]+:[[:space:]]*(\*|//)" || true)
+          if [ -n "$hits" ]; then
+            echo "Найдены вызовы, которые дёргают GLFW и роняют запуск до glfwInit:"
+            echo "$hits"
+            exit 1
+          fi
+          echo "ранних вызовов GLFW в коде нет"
+
       - name: Проверка метаданных в jar (fabric.mod.json)
         run: |
           JAR=$(ls build/libs/*.jar | grep -v sources | head -1)
@@ -180,6 +208,18 @@ jobs:
           print("энтрипоинты на месте:", {k: v for k, v in eps.items()})
           assert "${" not in str(data.get("version")), "версия не подставилась"
           assert data.get("entrypoints", {}).get("client"), "нет client-энтрипоинта"
+          mixins = data.get("mixins") or []
+          assert any("evohelper.mixins.json" in str(m) for m in mixins), "нет mixins в fabric.mod.json"
+          with zipfile.ZipFile(jar) as z:
+              names = set(z.namelist())
+              assert "evohelper.mixins.json" in names, "нет evohelper.mixins.json"
+              assert "local/evohelper/mixin/GlfwPreInitMixin.class" in names, "нет класса миксина"
+              assert "evohelper.refmap.json" in names, "нет refmap"
+              refmap = z.read("evohelper.refmap.json").decode("utf-8")
+          print("mixins:", mixins)
+          ok = "_initGlfw" in refmap
+          print("refmap содержит _initGlfw:", ok)
+          assert ok, "refmap без _initGlfw — миксин не применится в игре"
           PY
 
       - name: Публикация релиза с jar

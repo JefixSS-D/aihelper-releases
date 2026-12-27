@@ -102,7 +102,7 @@ Mod id теперь `evohelper`, поэтому старый AiHelper можно
 
 1. **JDK 25**.
 2. `./gradlew build`.
-3. Готовый мод: `build/libs/evohelper-2.7.0.jar` (не `-sources`).
+3. Готовый мод: `build/libs/evohelper-2.9.0.jar` (не `-sources`).
 4. В `mods/` рядом с Fabric API.
 
 Mod id оставлен `aihelper` — конфиг и ключи API продолжают работать.
@@ -116,3 +116,15 @@ Mod id оставлен `aihelper` — конфиг и ключи API продо
 - `evo/ClanCheck.java` — чтение слотов меню (`DataComponents.LORE`, `player.containerMenu`);
 - `evo/ClanShare.java` — `GZIPOutputStream`/`Base64`, формат кода `EVO1`;
 - `AiMenuView.java` — новые вкладки, под-вкладки ИИ и уменьшенный шаг сайдбара (12 px).
+
+## Почему раньше падало «GLFW error before init: [0x10001]»
+
+В 26.2 первый шаг запуска GLFW (`GLX._initGlfw`) — это `Window.checkGlfwError()`: если в очереди ошибок GLFW уже что-то лежит, игра падает с `GLFW error before init` и не доходит даже до окна.
+
+Ошибку `0x10001` («GLFW library is not initialized») кладёт туда любой код, дёрнувший GLFW **до** `glfwInit`. Самый частый случай — перевод названия клавиши: `KeyMapping.getTranslatedKeyMessage()` → `InputConstants.Key.getDisplayName()` → `GLFW.glfwGetKeyName`. А `onInitializeClient` выполняется как раз до `glfwInit`, так что один такой вызов в логе инициализации убивает запуск.
+
+Что сделано в 2.9.0:
+
+- подписи клавиш берутся без GLFW (`Keys.rawId` → `InputConstants.Key.getName()`), `getTranslatedKeyMessage()`/`getDisplayName()` в коде мода больше нет, и CI падает, если они появятся снова;
+- миксин `GlfwPreInitMixin` перед ванильной проверкой вычитывает чужие «зависшие» ошибки GLFW и пишет их в `config/evohelper/boot.log` — если ранним был другой мод (например, старый `aihelper-2.6.x`, fzzy_config и подобные), игра всё равно запустится;
+- в `boot.log` теперь видно, была ли очередь грязной: `glfw: очередь чистая, чужих ранних ошибок нет` или `glfw: до glfwInit была чужая ошибка [0x10001] ... погашена`.

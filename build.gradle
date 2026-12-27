@@ -17,6 +17,10 @@ repositories {
 loom {
 	splitEnvironmentSourceSets()
 
+	mixin {
+		defaultRefmapName = "evohelper.refmap.json"
+	}
+
 	mods {
 		"evohelper" {
 			sourceSet sourceSets.main
