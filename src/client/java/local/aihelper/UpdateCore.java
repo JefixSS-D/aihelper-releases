@@ -33,7 +33,7 @@ import java.util.zip.ZipFile;
 
 public final class UpdateCore {
    public static final String MOD_ID = "evohelper";
-   public static final String DEFAULT_REPO = "JefixSS-D/EvoHelper";
+   public static final String DEFAULT_REPO = "JefixSS-D/aihelper-releases";
    public static final long MIN_JAR_BYTES = 1024L;
    public static final long MAX_JAR_BYTES = 52428800L;
    public static final long MAX_CHECKSUM_BYTES = 65536L;

@@ -95,7 +95,7 @@ public final class Config {
    public boolean dnd = false;
    public boolean safe_mode = false;
    /** Репозиторий релизов для автообновления (owner/repo). */
-   public String update_repo = "JefixSS-D/EvoHelper";
+   public String update_repo = UpdateCore.DEFAULT_REPO;
    /** Открывать меню по клавише даже когда включён паник-мод/скрытие. */
    public boolean menu_in_safe_mode = true;
    public int restore_key = -1;
@@ -259,6 +259,13 @@ public final class Config {
    }
 
    private void fixup() {
+      // старые дефолты с несуществующим репозиторием — переводим на рабочий
+      if (this.update_repo == null
+         || this.update_repo.isBlank()
+         || "JefixSS-D/EvoHelper".equalsIgnoreCase(this.update_repo.trim())
+         || "JefixSS-D/aihelper".equalsIgnoreCase(this.update_repo.trim())) {
+         this.update_repo = UpdateCore.DEFAULT_REPO;
+      }
       if (this.chat_regexes == null) {
          this.chat_regexes = new ArrayList();
       }

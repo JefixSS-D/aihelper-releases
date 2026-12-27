@@ -17,7 +17,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** База игроков EvoChat: config/aihelper/players.json. Всё в главном потоке, запись на диск отложенная. */
+/** База игроков: config/evohelper/clans/players.json. Всё в главном потоке, запись на диск отложенная. */
 public final class ClanBase {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 	private static final Type TYPE = new TypeToken<LinkedHashMap<String, ClanPlayer>>() {

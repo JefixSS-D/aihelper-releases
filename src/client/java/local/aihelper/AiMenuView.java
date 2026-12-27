@@ -1180,7 +1180,7 @@ public final class AiMenuView {
       try {
          int n = clipboard ? QuestionsIO.importFromClipboard() : QuestionsIO.importFromFile();
          if (n < 0) {
-            this.flash("Нет файла import.txt в config/aihelper", -278748);
+            this.flash("Нет файла import.txt в config/evohelper", -278748);
          } else if (n == 0) {
             this.flash("Не нашёл пар «В: / О:» с ответом", -278748);
          } else {
@@ -1587,7 +1587,7 @@ public final class AiMenuView {
          }
       }
 
-      return this.paragraph(g, "Ключи лежат в config/aihelper/config.json - никому не показывайте.", y + 4, -10194810);
+      return this.paragraph(g, "Ключи лежат в config/evohelper/ai/providers.json — никому не показывайте.", y + 4, -10194810);
    }
 
    private static String roleName(int role) {
@@ -1847,7 +1847,7 @@ public final class AiMenuView {
       try {
          int n = clipboard ? QuestionsIO.reviewClipboard(name) : QuestionsIO.reviewFile(name);
          if (n < 0) {
-            this.flash("Нет файла import.txt в config/aihelper", -278748);
+            this.flash("Нет файла import.txt в config/evohelper", -278748);
          } else if (n == 0) {
             this.flash("Новых вариантов нет: нет пар «В: / О:» или в базе уже так же", -278748);
          } else {
@@ -2627,10 +2627,10 @@ public final class AiMenuView {
 
    private int drawSettings(UiCanvas g, int y, int mx, int my) {
       Config cfg = Config.get();
-      String[] sections = new String[]{"Общие", "Ответы", "Увед.", "Вид"};
-      int w = (this.vw - 12) / 4;
+      String[] sections = new String[]{"Общие", "Увед.", "Вид"};
+      int w = (this.vw - 8) / 3;
 
-      for (int i = 0; i < 4; i++) {
+      for (int i = 0; i < 3; i++) {
          int n = i;
          this.button(g, sections[i], this.vx + i * (w + 4), y, w, 15, mx, my, this.section == i, () -> this.section = n);
       }
@@ -2639,7 +2639,7 @@ public final class AiMenuView {
 
       return switch (this.section) {
          case 0 -> {
-            y = this.toggle(g, "Бот включён", cfg.enabled, y, mx, my, () -> cfg.enabled = !cfg.enabled);
+            y = this.toggle(g, "EvoHelper включён", cfg.enabled, y, mx, my, () -> cfg.enabled = !cfg.enabled);
             y = this.toggle(
                g,
                "Скрывать меню на демке (Windows)",
@@ -2862,19 +2862,6 @@ public final class AiMenuView {
                cfg.chat_messages = !cfg.chat_messages;
                Config.save();
             });
-            y = this.toggle(g, "Отвечать только на вопросы", cfg.only_questions, y, mx, my, () -> cfg.only_questions = !cfg.only_questions);
-            y = this.toggle(g, "Учиться на моих ответах", cfg.learn_own, y, mx, my, () -> cfg.learn_own = !cfg.learn_own);
-            y = this.toggle(g, "Следить за ответами игроков", cfg.learn_players, y, mx, my, () -> cfg.learn_players = !cfg.learn_players);
-            y = this.field(g, "Не отвечать никам (через запятую)", this.ignore, y);
-            rounded(g, this.vx, y, this.vw, 20, -15065302);
-            this.text(g, "Фраз в фильтре: " + cfg.ignored_phrases.size(), this.vx + 8, y + 6, -920071);
-            this.button(g, "Открыть", this.vx + this.vw - 134, y + 3, 66, 14, mx, my, true, () -> this.setTab(AiMenuView.Tab.SETTINGS));
-            this.button(g, "Очистить", this.vx + this.vw - 64, y + 3, 60, 14, mx, my, false, () -> {
-               cfg.ignored_phrases.clear();
-               Config.save();
-               this.flash("Список фраз очищен", -278748);
-            });
-            y += 23;
             int half = (this.vw - 4) / 2;
             this.button(g, "Создать копию", this.vx, y, half, 16, mx, my, false, () -> {
                try {
@@ -2892,7 +2879,7 @@ public final class AiMenuView {
                }
             });
             y += 20;
-            y = this.paragraph(g, "Копия: база, статистика и настройки без ключей. Папка config/aihelper/backups.", y, -10194810);
+            y = this.paragraph(g, "Копия: база, статистика и настройки без ключей. Папка config/evohelper/backups.", y, -10194810);
             y += 8;
             g.fill(this.vx, y, this.vx + this.vw, y + 1, -13946302);
             y += 8;
@@ -2989,86 +2976,13 @@ public final class AiMenuView {
 
             yield this.paragraph(
                g,
-               "Скачанный JAR никогда не запускается автоматически: после проверки SHA-256 замена выполняется безопасно после закрытия Minecraft (с резервной копией в config/aihelper/updates/rollback). На GitHub не отправляются ключи, конфиг и чат.",
+               "Скачанный JAR никогда не запускается автоматически: после проверки SHA-256 замена выполняется безопасно после закрытия Minecraft (с резервной копией в config/evohelper/updates/rollback). На GitHub не отправляются ключи, конфиг и чат.",
                y,
                -10194810
             );
          }
+
          case 1 -> {
-            y = this.toggle(g, "Авто-отправка без проверки", cfg.auto(), y, mx, my, () -> {
-               cfg.mode = cfg.auto() ? "suggest" : "auto";
-               if (cfg.auto()) {
-                  this.flash("Авто: ответы уходят без вашей проверки!", -278748);
-               }
-            });
-            y = this.toggle(g, "Размышления (умнее, но дольше)", cfg.thinking, y, mx, my, () -> cfg.thinking = !cfg.thinking);
-            y = this.toggle(g, "Авто только когда ИИ уверен", cfg.auto_only_confident, y, mx, my, () -> cfg.auto_only_confident = !cfg.auto_only_confident);
-            y = this.toggle(g, "Быстрый ответ из базы без ИИ", cfg.fast_answer, y, mx, my, () -> cfg.fast_answer = !cfg.fast_answer);
-            y = this.stepper(
-               g,
-               "Совпадение для быстрого",
-               cfg.fast_threshold + "%",
-               y,
-               mx,
-               my,
-               d -> cfg.fast_threshold = Math.max(60, Math.min(100, cfg.fast_threshold + d * 5))
-            );
-            y = this.toggle(g, "Игнорировать рекламу", cfg.ignore_ads, y, mx, my, () -> cfg.ignore_ads = !cfg.ignore_ads);
-            y = this.toggle(g, "Защита от «админ сказал»", cfg.suspicious_guard, y, mx, my, () -> cfg.suspicious_guard = !cfg.suspicious_guard);
-            y = this.stepper(
-               g,
-               "Длина ответа",
-               cfg.max_answer_chars + " симв.",
-               y,
-               mx,
-               my,
-               d -> cfg.max_answer_chars = Math.max(40, Math.min(240, cfg.max_answer_chars + d * 20))
-            );
-            y = this.stepper(
-               g,
-               "Записей базы на вопрос",
-               cfg.prompt_records + "",
-               y,
-               mx,
-               my,
-               d -> cfg.prompt_records = Math.max(5, Math.min(100, cfg.prompt_records + d * 5))
-            );
-            y = this.stepper(g, "Контекст чата для ИИ", cfg.chat_context_lines == 0 ? "выкл" : cfg.chat_context_lines + " сообщ.", y, mx, my, d -> {
-               cfg.chat_context_lines = Math.max(0, Math.min(25, cfg.chat_context_lines + d));
-               Config.save();
-            });
-            y = this.stepper(
-               g,
-               "Вопросов в запросе",
-               cfg.batch_size == 0 ? "авто" : cfg.batch_size + "",
-               y,
-               mx,
-               my,
-               d -> cfg.batch_size = Math.max(0, Math.min(3, cfg.batch_size + d))
-            );
-            y = this.stepper(g, "Ждать ответа", cfg.timeout_sec + " с", y, mx, my, d -> cfg.timeout_sec = Math.max(10, Math.min(300, cfg.timeout_sec + d * 10)));
-            y = this.stepper(
-               g,
-               "Пауза на игрока",
-               cfg.cooldown_per_player_sec + " с",
-               y,
-               mx,
-               my,
-               d -> cfg.cooldown_per_player_sec = Math.max(0, Math.min(600, cfg.cooldown_per_player_sec + d * 5))
-            );
-            y = this.stepper(
-               g,
-               "Авто-ответов в минуту",
-               cfg.auto_max_per_minute + "",
-               y,
-               mx,
-               my,
-               d -> cfg.auto_max_per_minute = Math.max(1, Math.min(20, cfg.auto_max_per_minute + d))
-            );
-            y = this.field(g, "Команда для глобального чата", this.cmdA, y);
-            yield this.field(g, "Команда для локального чата", this.cmdM, y);
-         }
-         case 2 -> {
             y = this.toggle(g, "Режим «Не беспокоить» (DND)", cfg.dnd, y, mx, my, () -> {
                cfg.dnd = !cfg.dnd;
                Config.save();
@@ -4349,7 +4263,7 @@ public final class AiMenuView {
          y += 2;
       }
 
-      return this.paragraph(g, "Промт хранится в config/aihelper/evo.json и уходит только в твою нейросеть.", y, DIM);
+      return this.paragraph(g, "Промт хранится в config/evohelper/ai/prompt.txt и уходит только в твою нейросеть.", y, DIM);
    }
 
    private void setPrompt(String text) {

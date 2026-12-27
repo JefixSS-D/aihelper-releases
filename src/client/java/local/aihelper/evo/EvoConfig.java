@@ -17,7 +17,7 @@ import java.util.Map;
 
 /**
  * Настройки EvoChat-части (кланы, проверка, подсветка, таймеры).
- * Файл: config/aihelper/evo.json — отдельно от основного config.json AiHelper,
+ * Файл: config/evohelper/clans/evo.json — отдельно от общих настроек мода,
  * чтобы правки не ломали конфиг ИИ-части.
  */
 public final class EvoConfig {
