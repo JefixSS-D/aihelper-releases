@@ -6,126 +6,205 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Подсветка игроков по кланам/врагам — метки на экране (2D), а не 3D-рамка.
+ * Подсветка игроков по кланам/врагам — рамка по РЕАЛЬНОМУ хитбоксу игрока.
  *
- * Почему так: в Minecraft 26.2 старый путь отрисовки в мире (MultiBufferSource / RenderType /
- * LevelRenderer.renderLineBox / WorldRenderEvents) выпилен, вместо него submit-node конвейер.
- * Метки считаются сами: мир → экран обычной проекцией по углам камеры и FOV, рисуются тем же
- * HUD-слоем, что и уведомления мода.
+ * Что было криво раньше: рамка рисовалась как прямоугольник с центром «где-то на груди»
+ * и размерами, обрезанными по clamp (10..140 px в ширину, 14..220 в высоту). Вблизи
+ * игрок выше 220 пикселей на экране — рамка уезжала и висела вокруг пустоты, вдали
+ * наоборот раздувалась. Никакого отношения к самому игроку она не имела.
  *
- * Сквозь стены не видно: перед отрисовкой проверяется прямая видимость (hasLineOfSight),
- * поэтому за блоком метки нет — как и договаривались, опции отключить это нет.
+ * Как сейчас: берутся 8 углов AABB игрока (getBoundingBox), проецируются в экран той же
+ * камерой, что и раньше (позиция глаз, yaw/pitch, FOV), и 12 рёбер рисуются линиями по
+ * спроецированным точкам. Рамка садится ровно по телу, тянется с перспективой и не
+ * обрезается никакими clamp'ами.
+ *
+ * 3D-путь (RenderType/MultiBufferSource/LevelRenderer.renderLineBox/WorldRenderEvents)
+ * в 26.2 отсутствует, поэтому всё считается и рисуется в HUD-слое — но геометрия
+ * настоящая, а не придуманная.
+ *
+ * Сквозь стены не видно: перед отрисовкой проверяется прямая видимость, за блоком
+ * рамки нет. Опции отключить это нет — как договаривались.
  */
 public final class ClanHighlight {
-	private static final Identifier ID = Identifier.fromNamespaceAndPath(local.evohelper.EvoPaths.MOD_ID, "evo_highlight");
+   private static final Identifier ID = Identifier.fromNamespaceAndPath(local.evohelper.EvoPaths.MOD_ID, "evo_highlight");
+   /** Потолок на количество заливок за кадр, чтобы 20 игроков рядом не просаживали FPS. */
+   private static final int FILL_BUDGET = 20000;
+   private static final int[][] EDGES = {
+      {0, 1}, {1, 3}, {3, 2}, {2, 0},
+      {4, 5}, {5, 7}, {7, 6}, {6, 4},
+      {0, 4}, {1, 5}, {2, 6}, {3, 7}
+   };
 
-	private ClanHighlight() {
-	}
+   private ClanHighlight() {
+   }
 
-	public static void register() {
-		HudElementRegistry.addLast(ID, (graphics, delta) -> {
-			try {
-				draw(graphics);
-			} catch (Throwable ignored) {
-			}
-		});
-	}
+   public static void register() {
+      HudElementRegistry.addLast(ID, (graphics, delta) -> {
+         try {
+            draw(graphics);
+         } catch (Throwable ignored) {
+         }
+      });
+   }
 
-	private static void draw(GuiGraphicsExtractor g) {
-		EvoConfig cfg = EvoConfig.get();
-		if (!cfg.active() || !cfg.highlight || !cfg.highlight_players) return;
-		Minecraft mc = Minecraft.getInstance();
-		if (mc.player == null || mc.level == null) return;
-		if (mc.gui.screen() != null) return;
+   private static void draw(GuiGraphicsExtractor g) {
+      EvoConfig cfg = EvoConfig.get();
+      if (!cfg.active() || !cfg.highlight || !cfg.highlight_players) return;
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.player == null || mc.level == null) return;
+      if (mc.gui.screen() != null) return;
 
-		int sw = mc.getWindow().getGuiScaledWidth();
-		int sh = mc.getWindow().getGuiScaledHeight();
-		int fov = 70;
-		try {
-			fov = mc.options.fov().get();
-		} catch (Throwable ignored) {
-		}
-		if (fov < 30 || fov > 150) fov = 70;
+      int sw = mc.getWindow().getGuiScaledWidth();
+      int sh = mc.getWindow().getGuiScaledHeight();
+      if (sw <= 0 || sh <= 0) return;
 
-		double scale = (sh / 2.0) / Math.tan(Math.toRadians(fov) / 2.0);
-		Vec3 eye = mc.player.getEyePosition();
-		float yaw = mc.player.getViewYRot(1.0F);
-		float pitch = mc.player.getViewXRot(1.0F);
-		double yawR = Math.toRadians(yaw);
-		double pitchR = Math.toRadians(pitch);
-		double sinY = Math.sin(yawR);
-		double cosY = Math.cos(yawR);
-		double sinP = Math.sin(pitchR);
-		double cosP = Math.cos(pitchR);
-		// forward / right / up камеры
-		double fx = -sinY * cosP;
-		double fy = -sinP;
-		double fz = cosY * cosP;
-		double rx = cosY;
-		double rz = sinY;
-		double ux = fy * rz - fz * 0.0;
-		double uy = fz * rx - fx * rz;
-		double uz = fx * 0.0 - fy * rx;
+      int fov = 70;
+      try {
+         fov = mc.options.fov().get();
+      } catch (Throwable ignored) {
+      }
+      if (fov < 30 || fov > 150) fov = 70;
 
-		double range = cfg.highlight_range <= 0 ? 512.0 : cfg.highlight_range;
-		int alpha = Math.max(24, Math.min(255, Math.round(cfg.highlight_alpha / 100.0F * 255.0F * 2.4F)));
-		Font font = mc.font;
+      double scale = (sh / 2.0) / Math.tan(Math.toRadians(fov) / 2.0);
+      Vec3 eye = mc.player.getEyePosition();
+      double yawR = Math.toRadians(mc.player.getViewYRot(1.0F));
+      double pitchR = Math.toRadians(mc.player.getViewXRot(1.0F));
+      double sinY = Math.sin(yawR);
+      double cosY = Math.cos(yawR);
+      double sinP = Math.sin(pitchR);
+      double cosP = Math.cos(pitchR);
+      // forward / right / up камеры
+      double fx = -sinY * cosP;
+      double fy = -sinP;
+      double fz = cosY * cosP;
+      double rx = cosY;
+      double rz = sinY;
+      double ux = -sinP * sinY;
+      double uy = cosP;
+      double uz = sinP * cosY;
 
-		for (Player p : mc.level.players()) {
-			if (p == null || p == mc.player || !p.isAlive()) continue;
-			String nick = p.getName().getString();
-			double dx = p.getX() - eye.x;
-			double dy = p.getY() + p.getBbHeight() * 0.55 - eye.y;
-			double dz = p.getZ() - eye.z;
-			double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-			if (dist < 0.6 || dist > range) continue;
-			double depth = dx * fx + dy * fy + dz * fz;
-			if (depth <= 0.35) continue;
-			// не сквозь стены
-			boolean visible;
-			try {
-				visible = mc.player.hasLineOfSight(p);
-			} catch (Throwable t) {
-				visible = false;
-			}
-			if (!visible) continue;
+      double range = cfg.highlight_range <= 0 ? 512.0 : Math.min(512, cfg.highlight_range);
+      int alpha = Math.max(60, Math.min(255, Math.round(cfg.highlight_alpha / 100.0F * 255.0F)));
+      Font font = mc.font;
+      int budget = FILL_BUDGET;
 
-			double xc = dx * rx + dz * rz;
-			double yc = dx * ux + dy * uy + dz * uz;
-			int cx = (int) Math.round(sw / 2.0 + xc / depth * scale);
-			int cy = (int) Math.round(sh / 2.0 - yc / depth * scale);
-			if (cx < -100 || cx > sw + 100 || cy < -100 || cy > sh + 100) continue;
+      double[] sx = new double[8];
+      double[] sy = new double[8];
+      boolean[] ok = new boolean[8];
 
-			int w = (int) Math.max(10, Math.min(140, p.getBbWidth() / depth * scale * 1.15));
-			int h = (int) Math.max(14, Math.min(220, p.getBbHeight() / depth * scale));
-			int x1 = cx - w / 2;
-			int y1 = cy - h / 2;
-			int color = withAlpha(ClanPresence.colorFor(nick), alpha);
-			box(g, x1, y1, w, h, color);
-			if (cfg.highlight_players && dist <= 48) {
-				String label = nick;
-				ClanPlayer rec = ClanBase.get(nick);
-				if (rec != null && rec.hasClan()) label = nick + " [" + rec.clan + "]";
-				int tw = font.width(label);
-				int tx = cx - tw / 2;
-				int ty = y1 - 11;
-				g.fill(tx - 3, ty - 2, tx + tw + 3, ty + 9, withAlpha(0x101018, Math.min(200, alpha + 60)));
-				g.text(font, label, tx, ty, color | 0xFF000000, true);
-			}
-		}
-	}
+      for (Player p : mc.level.players()) {
+         if (p == null || p == mc.player || !p.isAlive()) continue;
 
-	private static void box(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
-		g.fill(x, y, x + w, y + 1, color);
-		g.fill(x, y + h - 1, x + w, y + h, color);
-		g.fill(x, y, x + 1, y + h, color);
-		g.fill(x + w - 1, y, x + w, y + h, color);
-	}
+         Vec3 center = p.position().add(0.0, p.getBbHeight() * 0.5, 0.0);
+         double dist = eye.distanceTo(center);
+         if (dist < 0.6) continue;
+         if (dist > range) continue;
 
-	private static int withAlpha(int rgb, int alpha) {
-		return (Math.max(0, Math.min(255, alpha)) << 24) | (rgb & 0xFFFFFF);
-	}
+         double dcx = center.x - eye.x;
+         double dcy = center.y - eye.y;
+         double dcz = center.z - eye.z;
+         if (dcx * fx + dcy * fy + dcz * fz <= 0.35) continue;
+
+         // не сквозь стены
+         boolean visible;
+         try {
+            visible = mc.player.hasLineOfSight(p);
+         } catch (Throwable t) {
+            visible = false;
+         }
+         if (!visible) continue;
+
+         AABB box = p.getBoundingBox().inflate(0.06);
+         boolean any = false;
+         for (int i = 0; i < 8; i++) {
+            double vx = ((i & 1) == 0 ? box.minX : box.maxX) - eye.x;
+            double vy = ((i & 2) == 0 ? box.minY : box.maxY) - eye.y;
+            double vz = ((i & 4) == 0 ? box.minZ : box.maxZ) - eye.z;
+            double depth = vx * fx + vy * fy + vz * fz;
+            if (depth <= 0.05) {
+               ok[i] = false;
+               continue;
+            }
+
+            double xc = vx * rx + vz * rz;
+            double yc = vx * ux + vy * uy + vz * uz;
+            sx[i] = sw / 2.0 + xc / depth * scale;
+            sy[i] = sh / 2.0 - yc / depth * scale;
+            ok[i] = true;
+            any = true;
+         }
+         if (!any) continue;
+
+         String nick = p.getName().getString();
+         int color = withAlpha(ClanPresence.colorFor(nick), alpha);
+
+         if (budget > 0) {
+            for (int[] e : EDGES) {
+               if (!ok[e[0]] || !ok[e[1]]) continue;
+               budget -= line(g, sx[e[0]], sy[e[0]], sx[e[1]], sy[e[1]], color, budget);
+            }
+         }
+
+         double top = Double.MAX_VALUE;
+         double mid = 0.0;
+         int counted = 0;
+         for (int i = 0; i < 8; i++) {
+            if (!ok[i]) continue;
+            if (sy[i] < top) top = sy[i];
+            mid += sx[i];
+            counted++;
+         }
+         if (counted == 0 || top > sh + 60 || top < -60) continue;
+
+         String label = nick;
+         ClanPlayer rec = ClanBase.get(nick);
+         if (rec != null && rec.hasClan()) label = nick + " [" + rec.clan + "]";
+
+         int tw = font.width(label);
+         int tx = (int) Math.round(mid / counted - tw / 2.0);
+         int ty = (int) Math.round(top) - 12;
+         g.fill(tx - 3, ty - 2, tx + tw + 3, ty + 9, withAlpha(0x101018, Math.min(200, alpha + 60)));
+         g.text(font, label, tx, ty, color | 0xFF000000, true);
+      }
+   }
+
+   /**
+    * Отрезок по пикселям: HUD-контекст умеет только заливку прямоугольника, поэтому
+    * линия рисуется шагами по 1 px. Возвращает, сколько заливок потрачено.
+    */
+   private static int line(GuiGraphicsExtractor g, double x1, double y1, double x2, double y2, int color, int budget) {
+      double dx = x2 - x1;
+      double dy = y2 - y1;
+      int steps = (int) Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)));
+      if (steps <= 0) {
+         if (budget <= 0) return 0;
+         g.fill((int) Math.round(x1), (int) Math.round(y1), (int) Math.round(x1) + 1, (int) Math.round(y1) + 1, color);
+         return 1;
+      }
+      if (steps > budget) {
+         steps = Math.max(0, budget);
+      }
+      if (steps <= 0) return 0;
+
+      double stepX = dx / Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)));
+      double stepY = dy / Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)));
+      double x = x1;
+      double y = y1;
+      for (int i = 0; i <= steps; i++) {
+         int px = (int) Math.round(x);
+         int py = (int) Math.round(y);
+         g.fill(px, py, px + 1, py + 1, color);
+         x += stepX;
+         y += stepY;
+      }
+      return steps + 1;
+   }
+
+   private static int withAlpha(int rgb, int alpha) {
+      return (Math.max(0, Math.min(255, alpha)) << 24) | (rgb & 0xFFFFFF);
+   }
 }
