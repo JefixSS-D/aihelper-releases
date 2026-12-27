@@ -27,7 +27,7 @@ import java.util.function.IntConsumer;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 
-public final class AiMenuView {
+public final class EvoMenuView {
    private static final int WHITE = -920071;
    private static final int GREY = -6642248;
    private static final int DIM = -10194810;
@@ -77,9 +77,9 @@ public final class AiMenuView {
    private int screenH = 290;
    private UiCanvas lastCanvas;
    private UiInput focusedInput;
-   private final List<AiMenuView.Hit> hits = new ArrayList();
-   private static AiMenuView.Tab tab = AiMenuView.Tab.OVERVIEW;
-   private static AiMenuView.AiSub aiSub = AiMenuView.AiSub.KEYS;
+   private final List<EvoMenuView.Hit> hits = new ArrayList();
+   private static EvoMenuView.Tab tab = EvoMenuView.Tab.OVERVIEW;
+   private static EvoMenuView.AiSub aiSub = EvoMenuView.AiSub.KEYS;
    private int px;
    private int py;
    private int pw;
@@ -88,8 +88,8 @@ public final class AiMenuView {
    private int vy;
    private int vw;
    private int vh;
-   private final float[] scroll = new float[AiMenuView.Tab.values().length];
-   private final float[] target = new float[AiMenuView.Tab.values().length];
+   private final float[] scroll = new float[EvoMenuView.Tab.values().length];
+   private final float[] target = new float[EvoMenuView.Tab.values().length];
    private int contentHeight;
    private boolean stickChat = true;
    private boolean onlyQuestions = false;
@@ -120,7 +120,7 @@ public final class AiMenuView {
    private boolean showAuthSecrets = false;
    private boolean authRevokeAllOnChange = true;
    private boolean confirmAuthRevokeAll = false;
-   private final List<AiMenuView.MaskRect> maskedBoxes = new ArrayList();
+   private final List<EvoMenuView.MaskRect> maskedBoxes = new ArrayList();
    private static Config.Provider editing;
    private Config.Provider confirmDelete;
    private final Map<String, String> testResults = new HashMap();
@@ -162,8 +162,8 @@ public final class AiMenuView {
    private Config.Prompt confirmDeletePrompt;
    private int logFilter;
    private boolean confirmSendSure;
-   private AiMenuView.Menu popup;
-   private final List<AiMenuView.Hit> rhits = new ArrayList();
+   private EvoMenuView.Menu popup;
+   private final List<EvoMenuView.Hit> rhits = new ArrayList();
    private double clickX;
    private double clickY;
    private String tgResult = "";
@@ -191,7 +191,7 @@ public final class AiMenuView {
       {"Свой", "", "", ""}
    };
 
-   public AiMenuView(UiInput.Factory inputFactory, Runnable onCloseAction, Consumer<UiInput> onFocusAction, boolean overlayMode) {
+   public EvoMenuView(UiInput.Factory inputFactory, Runnable onCloseAction, Consumer<UiInput> onFocusAction, boolean overlayMode) {
       this.inputFactory = inputFactory;
       this.onCloseAction = onCloseAction;
       this.onFocusAction = onFocusAction;
@@ -424,7 +424,7 @@ public final class AiMenuView {
       editingPrompt = pr;
    }
 
-   private void setTab(AiMenuView.Tab t) {
+   private void setTab(EvoMenuView.Tab t) {
       this.popup = null;
       tab = t;
       this.binding = false;
@@ -484,26 +484,26 @@ public final class AiMenuView {
          rounded(g, this.px + 7, Math.round(this.indicator) + 2, 2, 8, accent());
          int ty = this.py + 30 + 4;
 
-         for (AiMenuView.Tab t : AiMenuView.Tab.values()) {
+         for (EvoMenuView.Tab t : EvoMenuView.Tab.values()) {
             boolean on = t == tab;
             if (!on && over(mx, my, this.px + 6, ty, 80, 12)) {
                rounded(g, this.px + 6, ty, 80, 12, -15065302);
             }
 
             this.text(g, t.title, this.px + 14, ty + 2, on ? accentText() : -6642248);
-            if (t == AiMenuView.Tab.CHECK && ClanChecker.running()) {
+            if (t == EvoMenuView.Tab.CHECK && ClanChecker.running()) {
                rounded(g, this.px + 92 - 15, ty + 3, 5, 5, -278748);
             }
 
-            if (t == AiMenuView.Tab.STATS && ClanAnalyst.running(this.statsClan)) {
+            if (t == EvoMenuView.Tab.STATS && ClanAnalyst.running(this.statsClan)) {
                rounded(g, this.px + 92 - 15, ty + 3, 5, 5, -278748);
             }
 
-            if (t == AiMenuView.Tab.SETTINGS && (Updater.hasStaged() || Updater.hasUpdate())) {
+            if (t == EvoMenuView.Tab.SETTINGS && (Updater.hasStaged() || Updater.hasUpdate())) {
                rounded(g, this.px + 92 - 15, ty + 3, 5, 5, Updater.hasStaged() ? -13315175 : -278748);
             }
 
-            this.hits.add(new AiMenuView.Hit(this.px + 6, ty, 80, 12, () -> this.setTab(t)));
+            this.hits.add(new EvoMenuView.Hit(this.px + 6, ty, 80, 12, () -> this.setTab(t)));
             ty += 12;
          }
 
@@ -511,7 +511,7 @@ public final class AiMenuView {
          rounded(g, this.px + 6, this.py + this.ph - 34, 80, 14, cfg.dnd ? (dndHover ? -12439528 : -13884908) : (dndHover ? -14472648 : -15065302));
          g.roundedOutline(this.px + 6, this.py + this.ph - 34, 80, 14, cfg.dnd ? -278748 : -13946302);
          this.text(g, cfg.dnd ? "● тихо (DND)" : "● звук вкл", this.px + 11, this.py + this.ph - 31, cfg.dnd ? -278748 : -6642248);
-         this.hits.add(new AiMenuView.Hit(this.px + 6, this.py + this.ph - 34, 80, 14, () -> {
+         this.hits.add(new EvoMenuView.Hit(this.px + 6, this.py + this.ph - 34, 80, 14, () -> {
             cfg.dnd = !cfg.dnd;
             Config.save();
             this.flash(cfg.dnd ? "Режим «Не беспокоить» включён" : "Звук и уведомления включены", cfg.dnd ? -278748 : -13315175);
@@ -534,9 +534,9 @@ public final class AiMenuView {
          rounded(g, this.px + this.pw - 23, this.py + 7, 16, 16, xHover ? -8446677 : -15065302);
          g.roundedOutline(this.px + this.pw - 23, this.py + 7, 16, 16, xHover ? -298619 : -13946302);
          this.text(g, "×", this.px + this.pw - 23 + (16 - g.width("×")) / 2, this.py + 11, xHover ? -1 : -6642248);
-         this.hits.add(new AiMenuView.Hit(this.px + this.pw - 23, this.py + 7, 16, 16, this.onCloseAction));
+         this.hits.add(new EvoMenuView.Hit(this.px + this.pw - 23, this.py + 7, 16, 16, this.onCloseAction));
          float max = Math.max(0, this.contentHeight - this.vh);
-         if (tab == AiMenuView.Tab.AI && this.stickAssist) {
+         if (tab == EvoMenuView.Tab.AI && this.stickAssist) {
             this.target[i] = max;
          }
 
@@ -546,7 +546,7 @@ public final class AiMenuView {
             this.scroll[i] = this.target[i];
          }
 
-         if (tab != AiMenuView.Tab.AI) {
+         if (tab != EvoMenuView.Tab.AI) {
             this.editEntry = null;
          }
 
@@ -620,7 +620,7 @@ public final class AiMenuView {
          if (cfg.providers.stream().noneMatch(p -> p.on && !p.key.isBlank())) {
             y = this.paragraph(g, "Нет нейросети с ключом: вкладка «Нейросети».", y + 6, -298619);
          } else if (Knowledge.size() < 80) {
-            y = this.paragraph(g, "База знаний пуста: вкладка «Обучение».", y + 6, -278748);
+            y = this.paragraph(g, "База знаний пуста: вкладка «ИИ».", y + 6, -278748);
          }
 
          return y;
@@ -758,30 +758,30 @@ public final class AiMenuView {
       int inner = this.vw - 16;
       List<String> question = this.wrap(e.question, inner, Integer.MAX_VALUE);
       List<String> answer = editMode ? List.of() : this.wrap(body, inner, Integer.MAX_VALUE);
-      List<AiMenuView.Btn> btns = new ArrayList();
+      List<EvoMenuView.Btn> btns = new ArrayList();
       if (editMode) {
-         btns.add(new AiMenuView.Btn("Сохранить", btnW(g, "Сохранить", 58), true, () -> this.saveEntry(e, false)));
-         btns.add(new AiMenuView.Btn("Сохранить и в базу", btnW(g, "Сохранить и в базу", 104), false, () -> this.saveEntry(e, true)));
-         btns.add(new AiMenuView.Btn("Отмена", btnW(g, "Отмена", 44), false, () -> this.editEntry = null));
+         btns.add(new EvoMenuView.Btn("Сохранить", btnW(g, "Сохранить", 58), true, () -> this.saveEntry(e, false)));
+         btns.add(new EvoMenuView.Btn("Сохранить и в базу", btnW(g, "Сохранить и в базу", 104), false, () -> this.saveEntry(e, true)));
+         btns.add(new EvoMenuView.Btn("Отмена", btnW(g, "Отмена", 44), false, () -> this.editEntry = null));
       } else {
          if (!e.commands().isEmpty() && e.status != ChatListener.Status.ERROR) {
-            btns.add(new AiMenuView.Btn("Отправить", btnW(g, "Отправить", 56), true, () -> {
+            btns.add(new EvoMenuView.Btn("Отправить", btnW(g, "Отправить", 56), true, () -> {
                ChatListener.sendNow(e);
                this.flash("Отправлено в игру", -13315175);
             }));
-            btns.add(new AiMenuView.Btn("Копия", btnW(g, "Копия", 38), false, () -> {
+            btns.add(new EvoMenuView.Btn("Копия", btnW(g, "Копия", 38), false, () -> {
                ChatListener.copy(e);
                this.flash("Скопировано в буфер обмена", -13315175);
             }));
          }
 
          if (!busy) {
-            btns.add(new AiMenuView.Btn("Изменить", btnW(g, "Изменить", 52), false, () -> this.startEdit(e)));
+            btns.add(new EvoMenuView.Btn("Изменить", btnW(g, "Изменить", 52), false, () -> this.startEdit(e)));
          }
 
          if (e.status == ChatListener.Status.READY || e.status == ChatListener.Status.SENT) {
             String okLabel = e.rating > 0 ? "Верно!" : "Верно";
-            btns.add(new AiMenuView.Btn(okLabel, btnW(g, okLabel, 42), e.rating > 0, () -> {
+            btns.add(new EvoMenuView.Btn(okLabel, btnW(g, okLabel, 42), e.rating > 0, () -> {
                if (e.rating == 0) {
                   Stats.rated(e.question, true);
                }
@@ -789,7 +789,7 @@ public final class AiMenuView {
                e.rating = 1;
             }));
             String badLabel = e.rating < 0 ? "Неверно!" : "Неверно";
-            btns.add(new AiMenuView.Btn(badLabel, btnW(g, badLabel, 50), e.rating < 0, () -> {
+            btns.add(new EvoMenuView.Btn(badLabel, btnW(g, badLabel, 50), e.rating < 0, () -> {
                if (e.rating == 0) {
                   Stats.rated(e.question, false);
                }
@@ -800,12 +800,12 @@ public final class AiMenuView {
             }));
          }
 
-         btns.add(new AiMenuView.Btn("Обучить", btnW(g, "Обучить", 48), false, () -> this.teachFrom(e.question, e.answer)));
+         btns.add(new EvoMenuView.Btn("Обучить", btnW(g, "Обучить", 48), false, () -> this.teachFrom(e.question, e.answer)));
          if (!busy) {
-            btns.add(new AiMenuView.Btn("Обновить", btnW(g, "Обновить", 50), false, () -> ChatListener.regenerate(e)));
+            btns.add(new EvoMenuView.Btn("Обновить", btnW(g, "Обновить", 50), false, () -> ChatListener.regenerate(e)));
          }
 
-         btns.add(new AiMenuView.Btn("Это не вопрос", btnW(g, "Это не вопрос", 76), false, () -> {
+         btns.add(new EvoMenuView.Btn("Это не вопрос", btnW(g, "Это не вопрос", 76), false, () -> {
             boolean added = ChatListener.markNotQuestion(e);
             this.flash(added ? "Добавлено в фильтр и убрано из списка" : "Уже в фильтре — убрано из списка", added ? -13315175 : -278748);
          }));
@@ -814,7 +814,7 @@ public final class AiMenuView {
       int rows = 1;
       int rx = 0;
 
-      for (AiMenuView.Btn b : btns) {
+      for (EvoMenuView.Btn b : btns) {
          if (rx > 0 && rx + b.w() > inner) {
             rows++;
             rx = 0;
@@ -881,7 +881,7 @@ public final class AiMenuView {
       ly += 4;
       int bx = this.vx + 8;
 
-      for (AiMenuView.Btn b : btns) {
+      for (EvoMenuView.Btn b : btns) {
          if (bx > this.vx + 8 && bx + b.w() > this.vx + 8 + inner) {
             bx = this.vx + 8;
             ly += 17;
@@ -963,7 +963,7 @@ public final class AiMenuView {
             }
 
             this.clickable(this.vx, y, this.vw, h, () -> this.teachFrom(r.message(), this.teachAText));
-            this.rightClickable(this.vx, y, this.vw, h, () -> this.popup = new AiMenuView.Menu((int)this.clickX, (int)this.clickY, r));
+            this.rightClickable(this.vx, y, this.vw, h, () -> this.popup = new EvoMenuView.Menu((int)this.clickX, (int)this.clickY, r));
             y += h + 1;
          }
       }
@@ -975,7 +975,7 @@ public final class AiMenuView {
       int top = Math.max(y, this.vy);
       int bottom = Math.min(y + h, this.vy + this.vh);
       if (bottom > top) {
-         this.rhits.add(new AiMenuView.Hit(x, top, w, bottom - top, action));
+         this.rhits.add(new EvoMenuView.Hit(x, top, w, bottom - top, action));
       }
    }
 
@@ -1019,7 +1019,7 @@ public final class AiMenuView {
 
             this.text(g, labels[idx], x + 8, iy + 3, hover ? accentText() : -920071);
             Runnable action = actions[idx];
-            this.hits.add(new AiMenuView.Hit(x, iy, w, 14, () -> {
+            this.hits.add(new EvoMenuView.Hit(x, iy, w, 14, () -> {
                this.popup = null;
                action.run();
             }));
@@ -1031,7 +1031,7 @@ public final class AiMenuView {
       this.editingQuestion = null;
       this.teachQ.setValue(question);
       this.teachA.setValue(answer);
-      this.setTab(AiMenuView.Tab.OVERVIEW);
+      this.setTab(EvoMenuView.Tab.OVERVIEW);
       this.flash("Исправьте ответ и нажмите «Добавить в базу»", -278748);
    }
 
@@ -1155,7 +1155,7 @@ public final class AiMenuView {
       y += 19;
       this.button(g, "Выбрать ответы из буфера (окно сравнения)", this.vx, y, this.vw, 15, mx, my, true, () -> {
          int n = QuestionsIO.reviewClipboard("Импорт " + Review.nextImportNumber());
-         this.setTab(AiMenuView.Tab.OVERVIEW);
+         this.setTab(EvoMenuView.Tab.OVERVIEW);
          this.flash(n == 0 ? "Нечего сравнивать: нет пар или всё уже так же в базе" : "Открыто окно выбора: вопросов " + n, n == 0 ? -278748 : -13315175);
       });
       return y + 21;
@@ -1391,7 +1391,7 @@ public final class AiMenuView {
          if (issue.type() == BaseCheck.Type.TOO_LONG) {
             this.button(g, "Сократить ИИ", bx, ly + 4, 76, 14, mx, my, true, () -> {
                BaseCheck.shorten(issue.q(), issue.a());
-               this.flash("Сокращаю, результат придёт в «Обучение»", -13315175);
+               this.flash("Сокращаю, результат придёт в «ИИ»", -13315175);
             });
          } else if (issue.type() == BaseCheck.Type.DUPLICATE) {
             this.button(g, "Оставить второй", bx, ly + 4, 86, 14, mx, my, true, () -> {
@@ -1418,7 +1418,7 @@ public final class AiMenuView {
 
    private int drawWiki(UiCanvas g, int y, int mx, int my) {
       Config cfg = Config.get();
-      y = this.paragraph(g, "Работа идёт по вашим вопросам, а не по страницам наугад. Всё попадает в «Обучение» на подтверждение.", y, -6642248) + 3;
+      y = this.paragraph(g, "Работа идёт по вашим вопросам, а не по страницам наугад. Всё попадает в «ИИ» на подтверждение.", y, -6642248) + 3;
       int half = (this.vw - 4) / 2;
       if (Wiki.running) {
          this.button(g, "Остановить", this.vx, y, this.vw, 15, mx, my, false, Wiki::cancel);
@@ -1533,7 +1533,7 @@ public final class AiMenuView {
       for (int i = 0; i < cfg.providers.size(); i++) {
          Config.Provider p = (Config.Provider)cfg.providers.get(i);
          int index = i;
-         long cooldownSec = AiClient.cooldownRemainingSec(p.id);
+         long cooldownSec = EvoAiClient.cooldownRemainingSec(p.id);
          String result = (String)this.testResults.getOrDefault(p.id, "");
          List<String> lines = result.isEmpty() ? List.of() : this.wrap(result, this.vw - 16, Integer.MAX_VALUE);
          int cooldownH = cooldownSec > 0L ? 11 : 0;
@@ -1607,7 +1607,7 @@ public final class AiMenuView {
          Config.save();
          this.testResults.put(p.id, "Проверяю...");
          long start = System.currentTimeMillis();
-         AiClient.test(p.id, "Отвечай одним коротким словом.", "Скажи: работает")
+         EvoAiClient.test(p.id, "Отвечай одним коротким словом.", "Скажи: работает")
             .whenComplete(
                (raw, err) -> Minecraft.getInstance()
                   .execute(
@@ -2483,7 +2483,7 @@ public final class AiMenuView {
       List<Stats.QSummary> sureList = Stats.sureQuestions(8);
       rounded(g, this.vx, y, this.vw, 18, -15065302);
       this.text(g, "Уверен на 100% (" + Stats.sureQuestionsCount() + ")", this.vx + 8, y + 5, -13773633);
-      this.button(g, "В базу", this.vx + this.vw - 52, y + 2, 48, 14, mx, my, false, () -> this.setTab(AiMenuView.Tab.BASE));
+      this.button(g, "В базу", this.vx + this.vw - 52, y + 2, 48, 14, mx, my, false, () -> this.setTab(EvoMenuView.Tab.BASE));
       y += 21;
       if (sureList.isEmpty()) {
          y = this.paragraph(g, "Пока нет накопленных уверенных вопросов — они появятся после первых ответов из базы или с меткой [+].", y, -10194810) + 4;
@@ -2506,7 +2506,7 @@ public final class AiMenuView {
       List<Stats.QSummary> missList = Stats.missedQuestions(8);
       rounded(g, this.vx, y, this.vw, 18, -15065302);
       this.text(g, "Нет ответа — пробелы базы (" + missList.size() + ")", this.vx + 8, y + 5, -278748);
-      this.button(g, "Пробелы", this.vx + this.vw - 58, y + 2, 54, 14, mx, my, false, () -> this.setTab(AiMenuView.Tab.OVERVIEW));
+      this.button(g, "Пробелы", this.vx + this.vw - 58, y + 2, 54, 14, mx, my, false, () -> this.setTab(EvoMenuView.Tab.OVERVIEW));
       y += 21;
       if (missList.isEmpty()) {
          y = this.paragraph(g, "Отлично — вопросов без ответа пока не зафиксировано!", y, -10194810) + 4;
@@ -2991,7 +2991,7 @@ public final class AiMenuView {
             y = this.toggle(g, "Новый вопрос", cfg.notify_questions, y, mx, my, () -> cfg.notify_questions = !cfg.notify_questions);
             y = this.toggle(g, "Нет ответа и очередь", cfg.notify_problems, y, mx, my, () -> cfg.notify_problems = !cfg.notify_problems);
             y = this.toggle(g, "Ошибки API", cfg.notify_errors, y, mx, my, () -> cfg.notify_errors = !cfg.notify_errors);
-            y = this.toggle(g, "Обучение", cfg.notify_learning, y, mx, my, () -> cfg.notify_learning = !cfg.notify_learning);
+            y = this.toggle(g, "База знаний", cfg.notify_learning, y, mx, my, () -> cfg.notify_learning = !cfg.notify_learning);
             y = this.toggle(g, "Звук", cfg.sound, y, mx, my, () -> cfg.sound = !cfg.sound);
             y = this.toggle(g, "Звук на новый вопрос", cfg.sound_questions, y, mx, my, () -> cfg.sound_questions = !cfg.sound_questions);
             y = this.toggle(g, "Звук на готовый ответ", cfg.sound_ready, y, mx, my, () -> cfg.sound_ready = !cfg.sound_ready);
@@ -3114,7 +3114,7 @@ public final class AiMenuView {
          g.nextStratum();
          boolean blink = System.currentTimeMillis() / 500L % 2L == 0L;
 
-         for (AiMenuView.MaskRect m : this.maskedBoxes) {
+         for (EvoMenuView.MaskRect m : this.maskedBoxes) {
             if (!m.box().isVirtual() && !m.value().isEmpty()) {
                g.fill(m.x(), m.y() - 1, m.x() + m.w(), m.y() + 10, -16052717);
                String stars = "*".repeat(Math.min(44, m.value().length()));
@@ -3143,10 +3143,10 @@ public final class AiMenuView {
       boolean vis = !clipped || y + 18 > this.vy && y < this.vy + this.vh;
       b.setVisible(vis);
       if (vis) {
-         this.maskedBoxes.add(new AiMenuView.MaskRect(b, x + 6, y + 5, w - 12, b.getValue(), b.isFocused()));
+         this.maskedBoxes.add(new EvoMenuView.MaskRect(b, x + 6, y + 5, w - 12, b.getValue(), b.isFocused()));
       }
 
-      this.hits.add(new AiMenuView.Hit(x, y, w, 18, () -> this.setFocused(b)));
+      this.hits.add(new EvoMenuView.Hit(x, y, w, 18, () -> this.setFocused(b)));
       return y + 23;
    }
 
@@ -3162,7 +3162,7 @@ public final class AiMenuView {
       rounded(g, this.px + this.pw - 23, this.py + 7, 16, 16, xHover ? -8446677 : -15065302);
       g.roundedOutline(this.px + this.pw - 23, this.py + 7, 16, 16, xHover ? -298619 : -13946302);
       this.text(g, "×", this.px + this.pw - 23 + (16 - g.width("×")) / 2, this.py + 11, xHover ? -1 : -6642248);
-      this.hits.add(new AiMenuView.Hit(this.px + this.pw - 23, this.py + 7, 16, 16, this.onCloseAction));
+      this.hits.add(new EvoMenuView.Hit(this.px + this.pw - 23, this.py + 7, 16, 16, this.onCloseAction));
       int cw = Math.min(310, this.pw - 40);
       int x = this.px + (this.pw - cw) / 2;
       int y = this.py + 30 + 14;
@@ -3528,7 +3528,7 @@ public final class AiMenuView {
    }
 
    private boolean isMaskedBox(UiInput b) {
-      for (AiMenuView.MaskRect m : this.maskedBoxes) {
+      for (EvoMenuView.MaskRect m : this.maskedBoxes) {
          if (m.box() == b) {
             return true;
          }
@@ -3558,7 +3558,7 @@ public final class AiMenuView {
       int top = Math.max(y, this.vy);
       int bottom = Math.min(y + h, this.vy + this.vh);
       if (bottom > top) {
-         this.hits.add(new AiMenuView.Hit(x, top, w, bottom - top, action));
+         this.hits.add(new EvoMenuView.Hit(x, top, w, bottom - top, action));
       }
    }
 
@@ -3575,7 +3575,7 @@ public final class AiMenuView {
       if (y >= this.py + 30 && !AuthManager.isLocked()) {
          this.clickable(x, y, w, h, action);
       } else {
-         this.hits.add(new AiMenuView.Hit(x, y, w, h, action));
+         this.hits.add(new EvoMenuView.Hit(x, y, w, h, action));
       }
    }
 
@@ -3614,11 +3614,11 @@ public final class AiMenuView {
       if (button == 1) {
          this.clickX = mx;
          this.clickY = my;
-         AiMenuView.Menu open = this.popup;
+         EvoMenuView.Menu open = this.popup;
          this.popup = null;
 
          for (int i = this.rhits.size() - 1; i >= 0; i--) {
-            AiMenuView.Hit h = (AiMenuView.Hit)this.rhits.get(i);
+            EvoMenuView.Hit h = (EvoMenuView.Hit)this.rhits.get(i);
             if (over(mx, my, h.x(), h.y(), h.w(), h.h())) {
                h.action().run();
                return true;
@@ -3628,7 +3628,7 @@ public final class AiMenuView {
          return open != null;
       } else {
          if (button == 0) {
-            AiMenuView.Menu open = this.popup;
+            EvoMenuView.Menu open = this.popup;
             if (this.contentHeight > this.vh && over(mx, my, this.px + this.pw - 10, this.vy, 8, this.vh)) {
                this.dragging = true;
                this.dragTo(my);
@@ -3636,7 +3636,7 @@ public final class AiMenuView {
             }
 
             for (int i = this.hits.size() - 1; i >= 0; i--) {
-               AiMenuView.Hit h = (AiMenuView.Hit)this.hits.get(i);
+               EvoMenuView.Hit h = (EvoMenuView.Hit)this.hits.get(i);
                if (over(mx, my, h.x(), h.y(), h.w(), h.h())) {
                   this.setFocused(null);
                   h.action().run();
@@ -3677,7 +3677,7 @@ public final class AiMenuView {
       float max = Math.max(0, this.contentHeight - this.vh);
       float f = (float)Math.max(0.0, Math.min(1.0, (my - this.vy) / this.vh));
       this.target[i] = this.scroll[i] = f * max;
-      if (tab == AiMenuView.Tab.AI) {
+      if (tab == EvoMenuView.Tab.AI) {
          this.stickAssist = f > 0.97F;
       }
    }
@@ -3687,7 +3687,7 @@ public final class AiMenuView {
       int i = tab.ordinal();
       float max = Math.max(0, this.contentHeight - this.vh);
       this.target[i] = (float)Math.max(0.0, Math.min(max, this.target[i] - vertical * 24.0));
-      if (tab == AiMenuView.Tab.AI) {
+      if (tab == EvoMenuView.Tab.AI) {
          this.stickAssist = this.target[i] >= max - 1.0F;
       }
 
@@ -4441,7 +4441,7 @@ public final class AiMenuView {
       this.editClan.setValue(p.clan == null ? "" : p.clan);
       this.editLevel.setValue(String.valueOf(p.level));
       this.editNote.setValue(p.note == null ? "" : p.note);
-      this.setTab(AiMenuView.Tab.EDITOR);
+      this.setTab(EvoMenuView.Tab.EDITOR);
    }
 
    private void saveEditor() {
@@ -4735,13 +4735,13 @@ public final class AiMenuView {
       y += 12;
       int bw = (this.vw - 8) / 3;
       int row = y;
-      this.button(g, "Кланы", this.vx, row, bw, 16, mx, my, false, () -> this.setTab(AiMenuView.Tab.CLANS));
-      this.button(g, "ИИ", this.vx + bw + 4, row, bw, 16, mx, my, false, () -> this.setTab(AiMenuView.Tab.AI));
-      this.button(g, "Статистика", this.vx + 2 * (bw + 4), row, bw, 16, mx, my, false, () -> this.setTab(AiMenuView.Tab.STATS));
+      this.button(g, "Кланы", this.vx, row, bw, 16, mx, my, false, () -> this.setTab(EvoMenuView.Tab.CLANS));
+      this.button(g, "ИИ", this.vx + bw + 4, row, bw, 16, mx, my, false, () -> this.setTab(EvoMenuView.Tab.AI));
+      this.button(g, "Статистика", this.vx + 2 * (bw + 4), row, bw, 16, mx, my, false, () -> this.setTab(EvoMenuView.Tab.STATS));
       row += 20;
-      this.button(g, "Проверка", this.vx, row, bw, 16, mx, my, false, () -> this.setTab(AiMenuView.Tab.CHECK));
-      this.button(g, "Подсветка", this.vx + bw + 4, row, bw, 16, mx, my, false, () -> this.setTab(AiMenuView.Tab.HIGHLIGHT));
-      this.button(g, "Таймеры", this.vx + 2 * (bw + 4), row, bw, 16, mx, my, false, () -> this.setTab(AiMenuView.Tab.TIMERS));
+      this.button(g, "Проверка", this.vx, row, bw, 16, mx, my, false, () -> this.setTab(EvoMenuView.Tab.CHECK));
+      this.button(g, "Подсветка", this.vx + bw + 4, row, bw, 16, mx, my, false, () -> this.setTab(EvoMenuView.Tab.HIGHLIGHT));
+      this.button(g, "Таймеры", this.vx + 2 * (bw + 4), row, bw, 16, mx, my, false, () -> this.setTab(EvoMenuView.Tab.TIMERS));
       y = row + 24;
       y = this.toggle(g, "Паник-мод (скрыть всё, меню остаётся на J)", panic, y, mx, my, () -> {
          if (Config.get().safe_mode) {

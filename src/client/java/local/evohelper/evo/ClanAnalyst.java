@@ -1,6 +1,6 @@
 package local.evohelper.evo;
 
-import local.evohelper.AiClient;
+import local.evohelper.EvoAiClient;
 
 import java.util.Comparator;
 import java.util.List;
@@ -84,7 +84,7 @@ public final class ClanAnalyst {
 		ERROR.remove(k);
 		String system = systemPrompt();
 		String user = facts + "\n\nЕсли нужно — добавь, каких данных не хватает и как их собрать (какие проверки/наблюдения).";
-		AiClient.chat(system, user).whenComplete((raw, err) -> {
+		EvoAiClient.chat(system, user).whenComplete((raw, err) -> {
 			RUNNING.put(k, false);
 			if (err != null) {
 				Throwable t = err.getCause() == null ? err : err.getCause();

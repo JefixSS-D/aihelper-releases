@@ -7,7 +7,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
 
-/** Ловит строки чата и собирает игроков по кланам. Вызывается из AiHelperClient рядом с ChatListener. */
+/** Ловит строки чата и собирает игроков по кланам. Вызывается из EvoHelperClient рядом с ChatListener. */
 public final class ClanTracker {
 	private static final int MAX_LAST = 40;
 

@@ -9,7 +9,7 @@
 	"environment": "client",
 	"entrypoints": {
 		"preLaunch": ["local.evohelper.EvoBoot::preLaunch"],
-		"client": ["local.evohelper.AiHelperClient"]
+		"client": ["local.evohelper.EvoHelperClient"]
 	},
 	"depends": {
 		"fabricloader": ">=0.16.0",

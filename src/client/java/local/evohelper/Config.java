@@ -226,7 +226,7 @@ public final class Config {
             }
          }
       } catch (Exception e) {
-         AiHelperClient.LOG.error("Не удалось прочитать настройки EvoHelper, используются значения по умолчанию", e);
+         EvoHelperClient.LOG.error("Не удалось прочитать настройки EvoHelper, используются значения по умолчанию", e);
       }
 
       instance.fixup();
@@ -238,7 +238,7 @@ public final class Config {
          Files.createDirectories(dir(), new FileAttribute[0]);
          Files.writeString(file(), GSON.toJson(instance), StandardCharsets.UTF_8, new OpenOption[0]);
       } catch (IOException e) {
-         AiHelperClient.LOG.error("Не удалось сохранить settings.json", e);
+         EvoHelperClient.LOG.error("Не удалось сохранить settings.json", e);
       }
 
       try {
@@ -254,7 +254,7 @@ public final class Config {
          p.knowledge_max_chars = instance.knowledge_max_chars;
          Files.writeString(providersFile(), GSON.toJson(p), StandardCharsets.UTF_8, new OpenOption[0]);
       } catch (IOException e) {
-         AiHelperClient.LOG.error("Не удалось сохранить ai/providers.json", e);
+         EvoHelperClient.LOG.error("Не удалось сохранить ai/providers.json", e);
       }
    }
 
@@ -559,14 +559,14 @@ public final class Config {
          try {
             this.compiledChat.add(Pattern.compile(r));
          } catch (PatternSyntaxException e) {
-            AiHelperClient.LOG.warn("Неверная регулярка в chat_regexes: {}", r);
+            EvoHelperClient.LOG.warn("Неверная регулярка в chat_regexes: {}", r);
          }
       }
 
       try {
          this.compiledQuestion = Pattern.compile(this.question_regex);
       } catch (PatternSyntaxException e) {
-         AiHelperClient.LOG.warn("Неверная question_regex, проверка вопросов отключена");
+         EvoHelperClient.LOG.warn("Неверная question_regex, проверка вопросов отключена");
          this.compiledQuestion = null;
       }
    }

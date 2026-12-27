@@ -10,12 +10,12 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-public final class AiChatButton {
+public final class EvoChatButton {
    private static final int H = 18;
    private static final int TOP = 4;
    private static final int MARGIN = 6;
 
-   private AiChatButton() {
+   private EvoChatButton() {
    }
 
    public static void attach(Minecraft client, Screen screen, int scaledWidth) {
@@ -54,7 +54,7 @@ public final class AiChatButton {
 
    private static void render(GuiGraphicsExtractor g, Font font, Button hitbox, int mx, int my, int screenWidth) {
       Config cfg = Config.get();
-      int[] theme = AiScreen.themeColors();
+      int[] theme = EvoScreen.themeColors();
       int accent = theme[0];
       int accentText = theme[2];
       int selectedBg = theme[3];

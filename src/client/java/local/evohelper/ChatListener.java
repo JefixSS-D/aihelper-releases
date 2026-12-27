@@ -51,7 +51,7 @@ public final class ChatListener {
          try {
             handle(message.getString());
          } catch (Exception e) {
-            AiHelperClient.LOG.warn("Ошибка обработки строки чата: {}", e.toString());
+            EvoHelperClient.LOG.warn("Ошибка обработки строки чата: {}", e.toString());
          }
       }
    }
@@ -280,7 +280,7 @@ public final class ChatListener {
 
    private static void pump() {
       if (AuthManager.isUnlocked()) {
-         if (inFlight < AiClient.capacity() && !QUEUE.isEmpty()) {
+         if (inFlight < EvoAiClient.capacity() && !QUEUE.isEmpty()) {
             int waiting = QUEUE.size();
             int fixed = Config.get().batch_size;
             int size = fixed > 0 ? Math.min(fixed, waiting) : (waiting > 8 ? 3 : (waiting >= 3 ? 2 : 1));
@@ -293,9 +293,9 @@ public final class ChatListener {
             }
 
             inFlight++;
-            CompletableFuture<AiClient.Reply> request = batch.size() == 1
-               ? AiClient.answerDetailed(((ChatListener.Entry)batch.get(0)).question, ((ChatListener.Entry)batch.get(0)).context)
-               : AiClient.answerBatchDetailed(batch.stream().map(e -> e.question).toList(), batch.stream().map(e -> e.context).toList());
+            CompletableFuture<EvoAiClient.Reply> request = batch.size() == 1
+               ? EvoAiClient.answerDetailed(((ChatListener.Entry)batch.get(0)).question, ((ChatListener.Entry)batch.get(0)).context)
+               : EvoAiClient.answerBatchDetailed(batch.stream().map(e -> e.question).toList(), batch.stream().map(e -> e.context).toList());
             request.whenComplete((reply, err) -> Minecraft.getInstance().execute(() -> {
                inFlight--;
 
@@ -303,7 +303,7 @@ public final class ChatListener {
                   deliver(batch, reply, err);
                } catch (Exception var6) {
                   Exception ex = var6;
-                  AiHelperClient.LOG.warn("Не удалось разобрать ответ: {}", var6.toString());
+                  EvoHelperClient.LOG.warn("Не удалось разобрать ответ: {}", var6.toString());
 
                   for (ChatListener.Entry e : batch) {
                      if (e.status == ChatListener.Status.THINKING) {
@@ -319,7 +319,7 @@ public final class ChatListener {
       }
    }
 
-   private static void deliver(List<ChatListener.Entry> batch, AiClient.Reply reply, Throwable err) {
+   private static void deliver(List<ChatListener.Entry> batch, EvoAiClient.Reply reply, Throwable err) {
       if (err != null) {
          for (ChatListener.Entry e : batch) {
             fail(e, err);
@@ -376,7 +376,7 @@ public final class ChatListener {
          if (Sanitizer.isMetaSkip(answer)) {
             e.status = ChatListener.Status.NO_ANSWER;
             e.error = "пометка «не отвечать» (проверьте базу и добавьте вопрос в «Фильтр»)";
-            AiHelperClient.LOG.info("Skipped meta-answer for '{}': '{}'", e.question, answer);
+            EvoHelperClient.LOG.info("Skipped meta-answer for '{}': '{}'", e.question, answer);
             Stats.noAnswer(e.question);
             Toasts.add(Toasts.Kind.PROBLEM, "Пропущено: «не отвечать»", e.nick + ": " + e.question, -2047936);
          } else if (Sanitizer.isSkip(answer)) {

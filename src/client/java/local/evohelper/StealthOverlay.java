@@ -69,7 +69,7 @@ public final class StealthOverlay {
    private static boolean metricsInitialized = false;
    private static BufferedImage frontBuffer = null;
    private static BufferedImage backBuffer = null;
-   private static AiMenuView view = null;
+   private static EvoMenuView view = null;
    private static final ConcurrentLinkedQueue<Runnable> inputQueue = new ConcurrentLinkedQueue();
    private static volatile ScheduledExecutorService renderExec = null;
    private static JDialog dialog;
@@ -265,7 +265,7 @@ public final class StealthOverlay {
    public static void openPreferred(Minecraft client) {
       if (client != null) {
          if (!canTryOverlay()) {
-            client.gui.setScreen(new AiScreen());
+            client.gui.setScreen(new EvoScreen());
          } else {
             openOverlay(client);
          }
@@ -281,7 +281,7 @@ public final class StealthOverlay {
             draggingWindow = false;
             resizeEdge = 0;
             hideDialogLater();
-            mc.gui.setScreen(new AiScreen());
+            mc.gui.setScreen(new EvoScreen());
             suppressCursorRemoved = false;
          });
       }
@@ -290,7 +290,7 @@ public final class StealthOverlay {
    public static void toggle(Minecraft client) {
       if (client != null) {
          if (!open && !(client.gui.screen() instanceof StealthCursorScreen)) {
-            if (client.gui.screen() instanceof AiScreen s) {
+            if (client.gui.screen() instanceof EvoScreen s) {
                s.onClose();
             } else if (client.gui.screen() == null) {
                openPreferred(client);
@@ -305,7 +305,7 @@ public final class StealthOverlay {
       int targetW = logicalW;
       int targetH = logicalH;
       if (view == null) {
-         view = new AiMenuView(VirtualInput::new, StealthOverlay::close, null, true);
+         view = new EvoMenuView(VirtualInput::new, StealthOverlay::close, null, true);
          view.init(targetW, targetH);
          viewReady = true;
          renderedLogW = targetW;
@@ -391,13 +391,13 @@ public final class StealthOverlay {
          } else if (attempt >= 5) {
             dialog.setVisible(false);
             open = false;
-            AiHelperClient.LOG.warn("StealthOverlay WDA unavailable ({}), fallback to AiScreen", WinCapture.lastStatus());
+            EvoHelperClient.LOG.warn("StealthOverlay WDA unavailable ({}), fallback to EvoScreen", WinCapture.lastStatus());
             Minecraft mc = Minecraft.getInstance();
             if (mc != null) {
                mc.execute(() -> {
                   if (mc.gui.screen() instanceof StealthCursorScreen) {
                      suppressCursorRemoved = true;
-                     mc.gui.setScreen(new AiScreen());
+                     mc.gui.setScreen(new EvoScreen());
                      suppressCursorRemoved = false;
                   }
                });
@@ -413,7 +413,7 @@ public final class StealthOverlay {
    private static void finishShowOverlay(boolean autoFromStream) {
       if (open && dialog != null) {
          applyOpacitySafe(dialog, 1.0F);
-         AiHelperClient.LOG
+         EvoHelperClient.LOG
             .info(
                "StealthOverlay opened {}x{} (logical {}x{}, auto={}) with WDA_EXCLUDEFROMCAPTURE ({})",
                new Object[]{winW, winH, logicalW, logicalH, autoFromStream, WinCapture.lastStatus()}
@@ -435,13 +435,13 @@ public final class StealthOverlay {
    private static void fallbackToAiScreen(Throwable t) {
       open = false;
       wdaVerified = false;
-      AiHelperClient.LOG.warn("StealthOverlay failed to open: {}", t.toString());
+      EvoHelperClient.LOG.warn("StealthOverlay failed to open: {}", t.toString());
       Minecraft mc = Minecraft.getInstance();
       if (mc != null) {
          mc.execute(() -> {
             if (mc.gui.screen() instanceof StealthCursorScreen) {
                suppressCursorRemoved = true;
-               mc.gui.setScreen(new AiScreen());
+               mc.gui.setScreen(new EvoScreen());
                suppressCursorRemoved = false;
             }
          });
@@ -464,7 +464,7 @@ public final class StealthOverlay {
             } catch (Throwable t) {
                open = false;
                hideDialogLater();
-               AiHelperClient.LOG.warn("StealthOverlay ensureView failed: {}", t.toString());
+               EvoHelperClient.LOG.warn("StealthOverlay ensureView failed: {}", t.toString());
                return;
             }
 
@@ -475,7 +475,7 @@ public final class StealthOverlay {
                } catch (ConcurrentModificationException ignored) {
                   dirty = true;
                } catch (Throwable t) {
-                  AiHelperClient.LOG.warn("StealthOverlay input error: {}", t.toString());
+                  EvoHelperClient.LOG.warn("StealthOverlay input error: {}", t.toString());
                }
 
                if (!open) {
@@ -502,13 +502,13 @@ public final class StealthOverlay {
                   open = false;
                   inputQueue.clear();
                   hideDialogLater();
-                  AiHelperClient.LOG.warn("StealthOverlay render failed, fallback to AiScreen", t);
+                  EvoHelperClient.LOG.warn("StealthOverlay render failed, fallback to EvoScreen", t);
                   Minecraft mc = Minecraft.getInstance();
                   if (mc != null) {
                      mc.execute(() -> {
                         if (mc.gui.screen() instanceof StealthCursorScreen) {
                            suppressCursorRemoved = true;
-                           mc.gui.setScreen(new AiScreen());
+                           mc.gui.setScreen(new EvoScreen());
                            suppressCursorRemoved = false;
                         }
                      });

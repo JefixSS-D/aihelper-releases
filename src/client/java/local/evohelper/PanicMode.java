@@ -98,7 +98,7 @@ public final class PanicMode {
          mc.execute(() -> {
             purgeModMessagesFromChat(mc);
             StealthOverlay.close();
-            if (mc.gui.screen() instanceof AiScreen) {
+            if (mc.gui.screen() instanceof EvoScreen) {
                mc.gui.setScreen(null);
             }
          });
@@ -112,7 +112,7 @@ public final class PanicMode {
       if (mc != null) {
          mc.execute(() -> {
             boolean wasOverlay = StealthOverlay.isOpen();
-            boolean wasAiScreen = mc.gui.screen() instanceof AiScreen;
+            boolean wasAiScreen = mc.gui.screen() instanceof EvoScreen;
             if (keepStealth && Config.get().hide_on_capture && StealthOverlay.isSupported()) {
                if (wasOverlay && StealthOverlay.isWdaVerified()) {
                   hiddenMenuByStream = false;
@@ -168,7 +168,7 @@ public final class PanicMode {
                         StealthOverlay.openPreferred(mc);
                      }
 
-                     AiHelperClient.LOG
+                     EvoHelperClient.LOG
                         .info(
                            "Screen share ended — auto-restored {} chat messages (reopenWindow={}, switchBack={})", new Object[]{restored, reopen, switchBack}
                         );
@@ -243,7 +243,7 @@ public final class PanicMode {
                }
             }
 
-            AiHelperClient.LOG
+            EvoHelperClient.LOG
                .info(
                   "Chat purge: targets={}, lists={}, removedFull={}, removedLines={}, refreshed={}, classes={}",
                   new Object[]{chatTargets.size(), listsScanned, removedFull, removedLines, refreshedAny, targetNames}
@@ -259,7 +259,7 @@ public final class PanicMode {
 
             return totalRemoved;
          } catch (Throwable t) {
-            AiHelperClient.LOG.warn("Не удалось очистить сообщения мода из чата: {}", t.toString());
+            EvoHelperClient.LOG.warn("Не удалось очистить сообщения мода из чата: {}", t.toString());
             return 0;
          }
       } else {
@@ -327,7 +327,7 @@ public final class PanicMode {
                      }
                   }
                } catch (Throwable t) {
-                  AiHelperClient.LOG.warn("Failed restoring chat bucket {}: {}", col.getClass().getSimpleName(), t.toString());
+                  EvoHelperClient.LOG.warn("Failed restoring chat bucket {}: {}", col.getClass().getSimpleName(), t.toString());
                }
             }
          }
@@ -361,7 +361,7 @@ public final class PanicMode {
          sentAnySincePurge = true;
       }
 
-      AiHelperClient.LOG.info("Chat restore: buckets={}, restored={}, refreshed={}", new Object[]{bucketsTouched, restored, refreshed});
+      EvoHelperClient.LOG.info("Chat restore: buckets={}, restored={}, refreshed={}", new Object[]{bucketsTouched, restored, refreshed});
       return restored;
    }
 
@@ -527,14 +527,14 @@ public final class PanicMode {
             sampleFields = sb.toString();
          }
 
-         AiHelperClient.LOG
+         EvoHelperClient.LOG
             .info(
                "Mod chat purge [{}]: classes={}, holders={}, lists={}, removed={}, refreshed={}{}",
                new Object[]{modId, classNames, holders.size(), listsTotal, removedTotal, refreshed, sampleFields.isEmpty() ? "" : ", fields=" + sampleFields}
             );
          return removedTotal;
       } catch (Throwable t) {
-         AiHelperClient.LOG.warn("Mod chat purge [{}] failed: {}", modId, t.toString());
+         EvoHelperClient.LOG.warn("Mod chat purge [{}] failed: {}", modId, t.toString());
          return 0;
       }
    }
@@ -1077,7 +1077,7 @@ public final class PanicMode {
       } catch (UnsupportedOperationException ignored) {
          return new int[]{0, 0};
       } catch (Throwable t) {
-         AiHelperClient.LOG.warn("Failed cleaning chat collection {}: {}", col.getClass().getSimpleName(), t.toString());
+         EvoHelperClient.LOG.warn("Failed cleaning chat collection {}: {}", col.getClass().getSimpleName(), t.toString());
          return new int[]{0, 0};
       }
    }
@@ -1097,7 +1097,7 @@ public final class PanicMode {
                      m.invoke(chat, new Object[0]);
                      return true;
                   } catch (Throwable t) {
-                     AiHelperClient.LOG.warn("Chat refresh {} failed: {}", name, t.toString());
+                     EvoHelperClient.LOG.warn("Chat refresh {} failed: {}", name, t.toString());
                   }
                }
             }

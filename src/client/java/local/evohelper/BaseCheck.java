@@ -52,7 +52,7 @@ public final class BaseCheck {
 
    public static void shorten(String question, String answer) {
       int max = Config.get().max_answer_chars;
-      AiClient.chat(
+      EvoAiClient.chat(
             "Сократи ответ до " + max + " символов. Сохрани все команды, цифры, цены и условия, ничего не выдумывай. Верни только текст ответа, без пояснений.",
             answer
          )
@@ -63,7 +63,7 @@ public final class BaseCheck {
                String text = raw.strip();
                if (!text.isEmpty() && text.length() <= max) {
                   Learner.PENDING.add(new Learner.Proposal(question, text, "сокращённый длинный ответ"));
-                  Toasts.add(Toasts.Kind.LEARNING, "Сокращение готово", "Проверьте его во вкладке «Обучение».", -11152260);
+                  Toasts.add(Toasts.Kind.LEARNING, "Сокращение готово", "Проверьте его во вкладке «ИИ».", -11152260);
                } else {
                   Toasts.add(Toasts.Kind.PROBLEM, "Не удалось сократить", "ИИ не уложился в " + max + " символов.", -2047936);
                }

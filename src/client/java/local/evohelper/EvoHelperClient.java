@@ -27,7 +27,7 @@ import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-public final class AiHelperClient implements ClientModInitializer {
+public final class EvoHelperClient implements ClientModInitializer {
    public static final Logger LOG = LoggerFactory.getLogger(EvoPaths.MOD_ID);
 
    /** Любая подсистема может упасть — сам мод и меню должны подняться всё равно. */
@@ -99,7 +99,7 @@ public final class AiHelperClient implements ClientModInitializer {
             Toasts.render(graphics);
          });
          if (screen instanceof ChatScreen) {
-            AiChatButton.attach(client, screen, scaledWidth);
+            EvoChatButton.attach(client, screen, scaledWidth);
          }
       }));
 

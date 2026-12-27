@@ -185,7 +185,7 @@ public final class WinCapture {
       } catch (Throwable t) {
          available = false;
          lastStatus = "не удалось загрузить user32.dll: " + t.getClass().getSimpleName();
-         AiHelperClient.LOG.warn("WinCapture unavailable: {}", t.toString());
+         EvoHelperClient.LOG.warn("WinCapture unavailable: {}", t.toString());
       }
 
       return available;
@@ -234,7 +234,7 @@ public final class WinCapture {
          );
          regReady = true;
       } catch (Throwable t) {
-         AiHelperClient.LOG.warn("WinCapture Registry API unavailable: {}", t.toString());
+         EvoHelperClient.LOG.warn("WinCapture Registry API unavailable: {}", t.toString());
       }
 
       try {
@@ -303,7 +303,7 @@ public final class WinCapture {
             .findStatic(WinCapture.class, "onEnumWindow", MethodType.methodType(int.class, MemorySegment.class, new Class[]{long.class}));
          enumReady = true;
       } catch (Throwable t) {
-         AiHelperClient.LOG.warn("WinCapture EnumWindows API unavailable: {}", t.toString());
+         EvoHelperClient.LOG.warn("WinCapture EnumWindows API unavailable: {}", t.toString());
       }
 
       discordDetectReady = regReady || enumReady;
@@ -413,7 +413,7 @@ public final class WinCapture {
          return var17;
       } catch (Throwable t) {
          lastStatus = "ошибка скрытия: " + t.getClass().getSimpleName();
-         AiHelperClient.LOG.warn("SetWindowDisplayAffinity failed: {}", t.toString());
+         EvoHelperClient.LOG.warn("SetWindowDisplayAffinity failed: {}", t.toString());
          return false;
       }
    }
@@ -867,7 +867,7 @@ public final class WinCapture {
 
          return var40;
       } catch (Throwable t) {
-         AiHelperClient.LOG.debug("detectWgcCapture error: {}", t.toString());
+         EvoHelperClient.LOG.debug("detectWgcCapture error: {}", t.toString());
          return null;
       }
    }

@@ -136,13 +136,13 @@ public final class Learner {
       Learner.Proposal p = new Learner.Proposal("", answer, "ваш ответ игроку " + nick + ": на какой вопрос?", List.copyOf(options));
       PENDING.add(p);
       Tg.proposal(p);
-      Toasts.add(Toasts.Kind.PROBLEM, "Уточните вопрос", "Вы ответили " + nick + ", но неясно на что. Выберите во вкладке «Обучение».", -2047936);
+      Toasts.add(Toasts.Kind.PROBLEM, "Уточните вопрос", "Вы ответили " + nick + ", но неясно на что. Выберите во вкладке «ИИ».", -2047936);
    }
 
    private static void needQuestion(String nick, String answer) {
       PENDING.add(new Learner.Proposal("", answer, "ваш ответ игроку " + nick));
       Tg.proposal((Learner.Proposal)PENDING.get(PENDING.size() - 1));
-      Toasts.add(Toasts.Kind.LEARNING, "Не нашёл вопрос", "Вы ответили " + nick + ". Укажите исходный вопрос во вкладке «Обучение».", -2047936);
+      Toasts.add(Toasts.Kind.LEARNING, "Не нашёл вопрос", "Вы ответили " + nick + ". Укажите исходный вопрос во вкладке «ИИ».", -2047936);
    }
 
    static void watch(String nick, String question) {
@@ -169,7 +169,7 @@ public final class Learner {
             if (now - w.start >= 45000L) {
                if (w.replies.isEmpty()) {
                   WATCHES.remove(0);
-               } else if (now - lastPlayerCheck >= 60000L && !AiClient.busy()) {
+               } else if (now - lastPlayerCheck >= 60000L && !EvoAiClient.busy()) {
                   WATCHES.remove(0);
                   lastPlayerCheck = now;
                   String user = "Вопрос от "
@@ -202,7 +202,7 @@ public final class Learner {
                                  )
                               );
                               Tg.proposal((Learner.Proposal)PENDING.get(PENDING.size() - 1));
-                              Toasts.add(Toasts.Kind.LEARNING, "Игроки ответили", "Проверьте предложение во вкладке «Обучение».", -10504961);
+                              Toasts.add(Toasts.Kind.LEARNING, "Игроки ответили", "Проверьте предложение во вкладке «ИИ».", -10504961);
                            }
                         }
                      }
@@ -218,7 +218,7 @@ public final class Learner {
    }
 
    private static void ask(String system, String user, Consumer<JsonObject> then) {
-      AiClient.chat(system, user).whenComplete((raw, err) -> Minecraft.getInstance().execute(() -> {
+      EvoAiClient.chat(system, user).whenComplete((raw, err) -> Minecraft.getInstance().execute(() -> {
          if (err != null) {
             Toasts.add(Toasts.Kind.ERROR, "Ошибка API при обучении", String.valueOf(err.getMessage()), -1022358);
          }

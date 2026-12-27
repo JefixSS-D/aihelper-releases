@@ -10,16 +10,16 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
-public final class AiScreen extends Screen {
+public final class EvoScreen extends Screen {
    private final Font fnt = Minecraft.getInstance().font;
-   private final AiMenuView view = new AiMenuView(this::createBox, this::onClose, this::focusInput, false);
+   private final EvoMenuView view = new EvoMenuView(this::createBox, this::onClose, this::focusInput, false);
 
-   public AiScreen() {
+   public EvoScreen() {
       super(Component.literal("EvoHelper"));
    }
 
    static int[] themeColors() {
-      return AiMenuView.themeColors();
+      return EvoMenuView.themeColors();
    }
 
    private UiInput createBox(String hint, int max, String value, Consumer<String> onChange) {
@@ -31,7 +31,7 @@ public final class AiScreen extends Screen {
       b.setResponder(onChange);
       b.visible = false;
       this.addRenderableWidget(b);
-      return new AiScreen.McInput(b);
+      return new EvoScreen.McInput(b);
    }
 
    private void focusInput(UiInput u) {
@@ -53,7 +53,7 @@ public final class AiScreen extends Screen {
 
    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
       if (!DiscordGuard.isSharing()) {
-         this.view.render(new AiScreen.McCanvas(g, this.fnt), mx, my, delta, () -> super.extractRenderState(g, mx, my, delta));
+         this.view.render(new EvoScreen.McCanvas(g, this.fnt), mx, my, delta, () -> super.extractRenderState(g, mx, my, delta));
       }
    }
 

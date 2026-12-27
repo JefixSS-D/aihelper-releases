@@ -139,7 +139,7 @@ public final class Updater {
          Runtime.getRuntime().addShutdownHook(new Thread(Updater::onStopping, "aihelper-update-apply"));
          cleanupAndInspectPending();
       } catch (Exception e) {
-         AiHelperClient.LOG.warn("Не удалось инициализировать проверку обновлений: {}", e.toString());
+         EvoHelperClient.LOG.warn("Не удалось инициализировать проверку обновлений: {}", e.toString());
       }
 
       if (Config.get().update_check && state != Updater.State.STAGED) {
@@ -216,7 +216,7 @@ public final class Updater {
             try {
                if (Files.exists(pendingFile(), new LinkOption[0])) {
                   Files.deleteIfExists(pendingFile());
-                  AiHelperClient.LOG.warn("Удалён повреждённый pending.json обновления");
+                  EvoHelperClient.LOG.warn("Удалён повреждённый pending.json обновления");
                }
             } catch (IOException var6) {
             }
@@ -224,14 +224,14 @@ public final class Updater {
             safeDeletePendingFiles(pending);
             status = "обновлён до " + currentVersion;
             state = Updater.State.UP_TO_DATE;
-            AiHelperClient.LOG.info("AI Helper успешно обновлён до версии {}", currentVersion);
+            EvoHelperClient.LOG.info("EvoHelper успешно обновлён до версии {}", currentVersion);
             queueChat(Component.literal("[AI] Обновление установлено! Текущая версия: " + currentVersion).withColor(7268256));
          } else {
             Path stagedPath = safeChild(dir, pending.file());
             if (stagedPath != null && Files.isRegularFile(stagedPath, new LinkOption[0])) {
                String err = UpdateCore.verifyJar(stagedPath, EvoPaths.MOD_ID, pending.version(), pending.sha256());
                if (err != null) {
-                  AiHelperClient.LOG.warn("Подготовленное обновление не прошло повторную проверку ({}), отменено", err);
+                  EvoHelperClient.LOG.warn("Подготовленное обновление не прошло повторную проверку ({}), отменено", err);
                   safeDeletePendingFiles(pending);
                } else {
                   stagedVersion = pending.version();
@@ -239,7 +239,7 @@ public final class Updater {
                   latestVersion = pending.version();
                   state = Updater.State.STAGED;
                   status = "готово к установке v" + stagedVersion + " (полностью закройте Minecraft)";
-                  AiHelperClient.LOG.info("Обнаружено подготовленное обновление AI Helper v{} ({})", stagedVersion, stagedFile);
+                  EvoHelperClient.LOG.info("Обнаружено подготовленное обновление EvoHelper v{} ({})", stagedVersion, stagedFile);
                }
             } else {
                safeDeletePendingFiles(pending);
@@ -256,7 +256,7 @@ public final class Updater {
             if (!lines.isEmpty()) {
                String last = ((String)lines.get(lines.size() - 1)).strip();
                if (!last.isEmpty()) {
-                  AiHelperClient.LOG.info("Результат применения обновления: {}", last);
+                  EvoHelperClient.LOG.info("Результат применения обновления: {}", last);
                }
             }
 
@@ -280,7 +280,7 @@ public final class Updater {
                String msg = friendlyError(e);
                state = Updater.State.ERROR;
                status = "не удалось проверить: " + msg;
-               AiHelperClient.LOG.warn("Проверка обновлений AI Helper завершилась ошибкой: {}", e.toString());
+               EvoHelperClient.LOG.warn("Проверка обновлений EvoHelper завершилась ошибкой: {}", e.toString());
             } finally {
                BUSY.set(false);
             }
@@ -305,7 +305,7 @@ public final class Updater {
       if (code == 404) {
          state = Updater.State.ERROR;
          status = "релизы недоступны (нет релизов или репозиторий приватный)";
-         AiHelperClient.LOG
+         EvoHelperClient.LOG
             .warn("GitHub Releases вернул HTTP 404 для {}. Если репозиторий приватный, сделайте его публичным или скачивайте релизы вручную.", repo);
       } else if (code != 403 && code != 429) {
          if (code / 100 != 2) {
@@ -325,11 +325,11 @@ public final class Updater {
                if (UpdateCore.compareVersions(release.version(), currentVersion) <= 0) {
                   state = Updater.State.UP_TO_DATE;
                   status = "актуальная версия (" + currentVersion + ")";
-                  AiHelperClient.LOG.info("AI Helper актуален: {} (последний релиз: {})", currentVersion, release.tagName());
+                  EvoHelperClient.LOG.info("EvoHelper актуален: {} (последний релиз: {})", currentVersion, release.tagName());
                } else {
                   state = Updater.State.UPDATE_AVAILABLE;
                   status = "доступна версия " + release.version() + " (текущая " + currentVersion + ")";
-                  AiHelperClient.LOG.info("Доступно обновление AI Helper: {} -> {} ({})", new Object[]{currentVersion, release.version(), release.htmlUrl()});
+                  EvoHelperClient.LOG.info("Доступно обновление EvoHelper: {} -> {} ({})", new Object[]{currentVersion, release.version(), release.htmlUrl()});
                   if (!allowAutoDownload) {
                      notifyUpdateAvailable(release);
                   } else if (release.jarAsset() == null) {
@@ -344,7 +344,7 @@ public final class Updater {
       } else {
          state = Updater.State.ERROR;
          status = "GitHub временно ограничил запросы (HTTP " + code + ")";
-         AiHelperClient.LOG.warn("GitHub Releases вернул HTTP {}", code);
+         EvoHelperClient.LOG.warn("GitHub Releases вернул HTTP {}", code);
       }
    }
 
@@ -359,7 +359,7 @@ public final class Updater {
             } catch (Exception e) {
                state = Updater.State.UPDATE_AVAILABLE;
                status = "не удалось скачать: " + friendlyError(e);
-               AiHelperClient.LOG.warn("Ошибка загрузки обновления AI Helper: {}", e.toString());
+               EvoHelperClient.LOG.warn("Ошибка загрузки обновления EvoHelper: {}", e.toString());
                onClientThread(() -> Toasts.add(Toasts.Kind.ERROR, "Ошибка обновления", status, -1022358));
             } finally {
                BUSY.set(false);
@@ -388,7 +388,7 @@ public final class Updater {
                      checksumFileHash = UpdateCore.parseSha256Text(new String((byte[])sumResp.body(), StandardCharsets.UTF_8), jar.name());
                   }
                } catch (Exception e) {
-                  AiHelperClient.LOG.warn("Не удалось загрузить файл контрольной суммы {}: {}", release.checksumAsset().name(), e.toString());
+                  EvoHelperClient.LOG.warn("Не удалось загрузить файл контрольной суммы {}: {}", release.checksumAsset().name(), e.toString());
                }
             }
 
@@ -396,7 +396,7 @@ public final class Updater {
             if (expectedSha == null) {
                state = Updater.State.UPDATE_AVAILABLE;
                status = "доступна " + release.version() + " (нет подтверждённой SHA-256 — откройте релиз вручную)";
-               AiHelperClient.LOG.warn("Отказ от автообновления до {}: отсутствует или не совпадает SHA-256", release.version());
+               EvoHelperClient.LOG.warn("Отказ от автообновления до {}: отсутствует или не совпадает SHA-256", release.version());
                notifyUpdateAvailable(release);
             } else {
                Files.createDirectories(updatesDir(), new FileAttribute[0]);
@@ -410,7 +410,7 @@ public final class Updater {
                         Files.deleteIfExists(part);
                         state = Updater.State.ERROR;
                         status = "проверка не пройдена: " + verifyErr;
-                        AiHelperClient.LOG.warn("Обновление {} отклонено: {}", jar.name(), verifyErr);
+                        EvoHelperClient.LOG.warn("Обновление {} отклонено: {}", jar.name(), verifyErr);
                         onClientThread(() -> Toasts.add(Toasts.Kind.ERROR, "Обновление отклонено", verifyErr, -1022358));
                      } else {
                         UpdateCore.moveAtomically(part, target);
@@ -422,9 +422,9 @@ public final class Updater {
                         stagedFile = jar.name();
                         state = Updater.State.STAGED;
                         status = "готово к установке v" + release.version() + " (SHA-256 OK, перезапустите игру)";
-                        AiHelperClient.LOG
+                        EvoHelperClient.LOG
                            .info(
-                              "AI Helper v{} скачан, проверен (SHA-256 {}) и подготовлен к установке после закрытия игры",
+                              "EvoHelper v{} скачан, проверен (SHA-256 {}) и подготовлен к установке после закрытия игры",
                               release.version(),
                               UpdateCore.shortHash(expectedSha)
                            );
@@ -479,7 +479,7 @@ public final class Updater {
 
             Path targetDir = Path.of(pending.targetDir(), new String[0]).toAbsolutePath().normalize();
             if (!targetDir.equals(modsDir)) {
-               AiHelperClient.LOG.warn("Путь targetDir в pending.json не совпадает с mods/, замена отменена");
+               EvoHelperClient.LOG.warn("Путь targetDir в pending.json не совпадает с mods/, замена отменена");
                return;
             }
 
@@ -491,7 +491,7 @@ public final class Updater {
 
             String err = UpdateCore.verifyJar(stagedPath, EvoPaths.MOD_ID, pending.version(), pending.sha256());
             if (err != null) {
-               AiHelperClient.LOG.warn("Отказ от замены JAR при выходе: {}", err);
+               EvoHelperClient.LOG.warn("Отказ от замены JAR при выходе: {}", err);
                safeDeletePendingFiles(pending);
                return;
             }
@@ -531,9 +531,9 @@ public final class Updater {
             pb.redirectOutput(java.lang.ProcessBuilder.Redirect.appendTo(applyLogFile().toFile()));
             pb.redirectError(java.lang.ProcessBuilder.Redirect.appendTo(applyLogFile().toFile()));
             pb.start();
-            AiHelperClient.LOG.info("Запущен безопасный помощник замены JAR для AI Helper v{} после закрытия PID {}", pending.version(), pid);
+            EvoHelperClient.LOG.info("Запущен безопасный помощник замены JAR для EvoHelper v{} после закрытия PID {}", pending.version(), pid);
          } catch (Exception e) {
-            AiHelperClient.LOG.warn("Не удалось запустить применение обновления после выхода (старый JAR сохранён): {}", e.toString());
+            EvoHelperClient.LOG.warn("Не удалось запустить применение обновления после выхода (старый JAR сохранён): {}", e.toString());
          }
       }
    }
@@ -564,7 +564,7 @@ public final class Updater {
          new ProcessBuilder(cmd).start();
          return true;
       } catch (Exception e) {
-         AiHelperClient.LOG.warn("Не удалось открыть ссылку в браузере: {}", e.toString());
+         EvoHelperClient.LOG.warn("Не удалось открыть ссылку в браузере: {}", e.toString());
          return false;
       }
    }
@@ -580,8 +580,8 @@ public final class Updater {
    }
 
    private static void notifyUpdateAvailable(UpdateCore.ReleaseInfo release) {
-      onClientThread(() -> Toasts.add(Toasts.Kind.LEARNING, "Доступен AI Helper " + release.version(), "Откройте Настройки -> Общие для ссылки.", -10504961));
-      MutableComponent msg = Component.literal("[AI] Доступно обновление AI Helper " + release.version() + " (у вас " + currentVersion + "). ")
+      onClientThread(() -> Toasts.add(Toasts.Kind.LEARNING, "Доступен EvoHelper " + release.version(), "Откройте Настройки -> Общие для ссылки.", -10504961));
+      MutableComponent msg = Component.literal("[AI] Доступно обновление EvoHelper " + release.version() + " (у вас " + currentVersion + "). ")
          .withColor(6272255);
       if (UpdateCore.isAllowedReleaseUrl(release.htmlUrl(), "JefixSS-D/aihelper")) {
          Style link = Style.EMPTY
@@ -594,19 +594,19 @@ public final class Updater {
 
       queueChat(msg);
       Tg.updateNotice(
-         "Доступно обновление AI Helper v" + release.version(), "Можно скачать прямо из Telegram кнопкой ниже или открыть релиз.", release.jarAsset() != null
+         "Доступно обновление EvoHelper v" + release.version(), "Можно скачать прямо из Telegram кнопкой ниже или открыть релиз.", release.jarAsset() != null
       );
    }
 
    private static void notifyStaged(UpdateCore.ReleaseInfo release) {
-      onClientThread(() -> Toasts.add(Toasts.Kind.LEARNING, "AI Helper " + release.version() + " готов", "SHA-256 OK. Закройте игру для установки.", -11152260));
+      onClientThread(() -> Toasts.add(Toasts.Kind.LEARNING, "EvoHelper " + release.version() + " готов", "SHA-256 OK. Закройте игру для установки.", -11152260));
       queueChat(
          Component.literal(
-               "[AI] AI Helper " + release.version() + " скачан и проверен (SHA-256 OK). Полностью закройте и снова запустите Minecraft для замены файла."
+               "[AI] EvoHelper " + release.version() + " скачан и проверен (SHA-256 OK). Полностью закройте и снова запустите Minecraft для замены файла."
             )
             .withColor(7268256)
       );
-      Tg.updateNotice("AI Helper v" + release.version() + " готов к установке", "SHA-256 проверен. Полностью закройте и снова запустите Minecraft.", false);
+      Tg.updateNotice("EvoHelper v" + release.version() + " готов к установке", "SHA-256 проверен. Полностью закройте и снова запустите Minecraft.", false);
    }
 
    public static void clearPendingChat() {

@@ -40,7 +40,7 @@ public final class DiscordGuard {
 
       String diag = WinCapture.dumpCaptureDiagnostics();
       lastDiag = diag;
-      AiHelperClient.LOG.info("DiscordGuard diagnostics: {}", diag);
+      EvoHelperClient.LOG.info("DiscordGuard diagnostics: {}", diag);
       return diag;
    }
 
@@ -84,7 +84,7 @@ public final class DiscordGuard {
                startupLogged = true;
                String diag = WinCapture.dumpCaptureDiagnostics();
                lastDiag = diag;
-               AiHelperClient.LOG.info("DiscordGuard started (all disabled): {}", diag);
+               EvoHelperClient.LOG.info("DiscordGuard started (all disabled): {}", diag);
             }
 
             return;
@@ -113,7 +113,7 @@ public final class DiscordGuard {
             if (!sharing) {
                sharing = true;
                source = detected;
-               AiHelperClient.LOG
+               EvoHelperClient.LOG
                   .info("Screen share detected ({}) — hiding instantly & purging AI messages (keepStealth={})", detected, cfg.keep_stealth_overlay_on_share);
                PanicMode.hideForStream(cfg.keep_stealth_overlay_on_share);
             } else {
@@ -129,7 +129,7 @@ public final class DiscordGuard {
                if (cfg.auto_restore_after_share) {
                   PanicMode.restoreAfterStream();
                } else {
-                  AiHelperClient.LOG.info("Screen share ended (auto-restore disabled)");
+                  EvoHelperClient.LOG.info("Screen share ended (auto-restore disabled)");
                }
             }
          }
@@ -138,14 +138,14 @@ public final class DiscordGuard {
             startupLogged = true;
             String diag = WinCapture.dumpCaptureDiagnostics();
             lastDiag = diag;
-            AiHelperClient.LOG
+            EvoHelperClient.LOG
                .info(
                   "DiscordGuard started (discord={}, obs={}, any_capture={}): {}",
                   new Object[]{cfg.auto_hide_on_discord_share, cfg.auto_hide_on_obs, cfg.auto_hide_on_any_capture, diag}
                );
          }
       } catch (Throwable t) {
-         AiHelperClient.LOG.warn("DiscordGuard poll error: {}", t.toString());
+         EvoHelperClient.LOG.warn("DiscordGuard poll error: {}", t.toString());
       }
    }
 }

@@ -590,7 +590,7 @@ public final class AuthManager {
             data.adminToken = "";
          }
       } catch (Exception e) {
-         AiHelperClient.LOG.warn("Не удалось прочитать auth.json: {}", e.toString());
+         EvoHelperClient.LOG.warn("Не удалось прочитать auth.json: {}", e.toString());
       }
    }
 

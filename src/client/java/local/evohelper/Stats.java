@@ -61,7 +61,7 @@ public final class Stats {
             data.qstats = new LinkedHashMap();
          }
       } catch (Exception e) {
-         AiHelperClient.LOG.warn("Не удалось прочитать stats.json: {}", e.toString());
+         EvoHelperClient.LOG.warn("Не удалось прочитать stats.json: {}", e.toString());
       }
    }
 
@@ -71,7 +71,7 @@ public final class Stats {
          Files.writeString(tmp, GSON.toJson(data), StandardCharsets.UTF_8, new OpenOption[0]);
          Files.move(tmp, file(), new CopyOption[]{StandardCopyOption.REPLACE_EXISTING});
       } catch (IOException e) {
-         AiHelperClient.LOG.warn("Не удалось сохранить stats.json: {}", e.toString());
+         EvoHelperClient.LOG.warn("Не удалось сохранить stats.json: {}", e.toString());
       }
    }
 

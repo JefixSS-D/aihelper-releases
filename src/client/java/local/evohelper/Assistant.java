@@ -73,7 +73,7 @@ public final class Assistant {
                + Config.get().ai_rules
                + "\n\nПОДХОДЯЩИЕ ЗАПИСИ БАЗЫ:\n"
                + relevant;
-         AiClient.chat(system, dialog + "Стафф: " + text, mode == Assistant.Mode.EDITOR ? 2000 : 0)
+         EvoAiClient.chat(system, dialog + "Стафф: " + text, mode == Assistant.Mode.EDITOR ? 2000 : 0)
             .whenComplete((raw, err) -> Minecraft.getInstance().execute(() -> {
                BUSY.put(mode, false);
                String reply;

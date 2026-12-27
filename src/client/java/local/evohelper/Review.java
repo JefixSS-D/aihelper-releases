@@ -241,7 +241,7 @@ public final class Review {
          + max
          + " символов, по-русски, обычным дефисом, без эмодзи, начинается с повтора темы вопроса. Верни только текст ответа.\n\nБАЗА:\n"
          + Knowledge.relevant(Knowledge.pairsText(), item.question, 10);
-      AiClient.chat(system, "Вопрос: " + item.question + "\nОтвет: " + base.text()).whenComplete((raw, err) -> Minecraft.getInstance().execute(() -> {
+      EvoAiClient.chat(system, "Вопрос: " + item.question + "\nОтвет: " + base.text()).whenComplete((raw, err) -> Minecraft.getInstance().execute(() -> {
          item.generating = false;
          if (err != null) {
             done.accept("Ошибка: " + (err.getCause() != null ? err.getCause().getMessage() : err.getMessage()));

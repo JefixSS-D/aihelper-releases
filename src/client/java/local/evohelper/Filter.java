@@ -20,7 +20,7 @@ public final class Filter {
    }
 
    public static boolean available() {
-      return Config.get().filter_enabled && AiClient.hasFilter();
+      return Config.get().filter_enabled && EvoAiClient.hasFilter();
    }
 
    public static synchronized void recordEvent(String nick, String text, boolean local, Filter.Source source, String detail) {
@@ -192,7 +192,7 @@ public final class Filter {
             user = "Сообщение: <<<" + text + ">>>";
          }
 
-         AiClient.filter(prompt, user).whenComplete((raw, err) -> Minecraft.getInstance().execute(() -> {
+         EvoAiClient.filter(prompt, user).whenComplete((raw, err) -> Minecraft.getInstance().execute(() -> {
             boolean keep = err != null || parseKeep(raw);
             if (!keep) {
                Stats.filtered(Stats.FilterKind.AI, null);

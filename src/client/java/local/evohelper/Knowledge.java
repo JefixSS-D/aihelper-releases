@@ -21,7 +21,7 @@ import java.util.Set;
 public final class Knowledge {
    private static volatile String text = "";
    private static volatile int entries = 0;
-   private static final String DEFAULT = "# База знаний AI Helper. Строки, начинающиеся с #, игнорируются.\n# Замените пример ниже правилами, командами, ценами и FAQ вашего сервера.\n# Удобнее всего писать парами: «В:» вопрос, «О:» ответ. Можно и просто обычным текстом.\n# После правок нажмите «Перезагрузить базу» (кнопка AI в чате -> Обучение).\n\nВ: Как вступить в клан?\nО: Напишите /clan create <название>. Нужно 5000 монет. (ПРИМЕР, замените на свои данные)\n";
+   private static final String DEFAULT = "# База знаний EvoHelper. Строки, начинающиеся с #, игнорируются.\n# Замените пример ниже правилами, командами, ценами и FAQ вашего сервера.\n# Удобнее всего писать парами: «В:» вопрос, «О:» ответ. Можно и просто обычным текстом.\n# После правок нажмите «Перезагрузить базу» (вкладка «ИИ» → «База знаний»).\n\nВ: Как вступить в клан?\nО: Напишите /clan create <название>. Нужно 5000 монет. (ПРИМЕР, замените на свои данные)\n";
    private static final Set<String> STOP = Set.of(
       new String[]{
          "как",
@@ -71,7 +71,7 @@ public final class Knowledge {
          if (!Files.exists(file(), new LinkOption[0])) {
             Files.writeString(
                file(),
-               "# База знаний AI Helper. Строки, начинающиеся с #, игнорируются.\n# Замените пример ниже правилами, командами, ценами и FAQ вашего сервера.\n# Удобнее всего писать парами: «В:» вопрос, «О:» ответ. Можно и просто обычным текстом.\n# После правок нажмите «Перезагрузить базу» (кнопка AI в чате -> Обучение).\n\nВ: Как вступить в клан?\nО: Напишите /clan create <название>. Нужно 5000 монет. (ПРИМЕР, замените на свои данные)\n",
+               "# База знаний EvoHelper. Строки, начинающиеся с #, игнорируются.\n# Замените пример ниже правилами, командами, ценами и FAQ вашего сервера.\n# Удобнее всего писать парами: «В:» вопрос, «О:» ответ. Можно и просто обычным текстом.\n# После правок нажмите «Перезагрузить базу» (вкладка «ИИ» → «База знаний»).\n\nВ: Как вступить в клан?\nО: Напишите /clan create <название>. Нужно 5000 монет. (ПРИМЕР, замените на свои данные)\n",
                StandardCharsets.UTF_8,
                new OpenOption[0]
             );
@@ -93,7 +93,7 @@ public final class Knowledge {
          text = sb.toString().strip();
          entries = n;
       } catch (IOException e) {
-         AiHelperClient.LOG.error("Не удалось прочитать knowledge.txt", e);
+         EvoHelperClient.LOG.error("Не удалось прочитать knowledge.txt", e);
       }
    }
 
@@ -392,7 +392,7 @@ public final class Knowledge {
             : (os.contains("mac") ? new String[]{"open", path} : new String[]{"xdg-open", path});
          new ProcessBuilder(cmd).start();
       } catch (Exception e) {
-         AiHelperClient.LOG.warn("Не удалось открыть файл базы: {}", e.toString());
+         EvoHelperClient.LOG.warn("Не удалось открыть файл базы: {}", e.toString());
       }
    }
 

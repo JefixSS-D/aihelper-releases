@@ -32,7 +32,7 @@ public final class Keys {
 
    static void register() {
       Category category = Category.register(Identifier.fromNamespaceAndPath(EvoPaths.MOD_ID, "main"));
-      open = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.evohelper.open", Type.KEYSYM, 74, category));
+      open = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.evohelper.open", Type.KEYSYM, 78, category));
       ClientTickEvents.END_CLIENT_TICK.register((EndTick)client -> {
          boolean safe = Config.get().safe_mode;
 
@@ -44,12 +44,12 @@ public final class Keys {
                   StealthOverlay.openPreferred(client);
                   ok = client.gui.screen() != null;
                } catch (Throwable t) {
-                  AiHelperClient.LOG.error("Не удалось открыть меню (оверлей), открываю обычное окно", t);
+                  EvoHelperClient.LOG.error("Не удалось открыть меню (оверлей), открываю обычное окно", t);
                }
             }
             // паник-мод или оверлей не сработал — обычное меню по клавише всегда доступно
             if (!ok && (!safe || Config.get().menu_in_safe_mode)) {
-               client.gui.setScreen(new AiScreen());
+               client.gui.setScreen(new EvoScreen());
             }
          }
 

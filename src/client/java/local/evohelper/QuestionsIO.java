@@ -101,7 +101,7 @@ public final class QuestionsIO {
             : (os.contains("mac") ? new String[]{"open", path} : new String[]{"xdg-open", path});
          new ProcessBuilder(cmd).start();
       } catch (Exception e) {
-         AiHelperClient.LOG.warn("Не удалось открыть файл: {}", e.toString());
+         EvoHelperClient.LOG.warn("Не удалось открыть файл: {}", e.toString());
       }
    }
 

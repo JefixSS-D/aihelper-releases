@@ -42,7 +42,7 @@ public final class Gaps {
          map.values().removeIf(g -> Sanitizer.isAd(g.question) || Sanitizer.isSuspicious(g.question));
          save();
       } catch (Exception e) {
-         AiHelperClient.LOG.warn("Не удалось прочитать gaps.json: {}", e.toString());
+         EvoHelperClient.LOG.warn("Не удалось прочитать gaps.json: {}", e.toString());
       }
    }
 
@@ -50,7 +50,7 @@ public final class Gaps {
       try {
          Files.writeString(file(), GSON.toJson(map), StandardCharsets.UTF_8, new OpenOption[0]);
       } catch (Exception e) {
-         AiHelperClient.LOG.warn("Не удалось сохранить gaps.json: {}", e.toString());
+         EvoHelperClient.LOG.warn("Не удалось сохранить gaps.json: {}", e.toString());
       }
    }
 
