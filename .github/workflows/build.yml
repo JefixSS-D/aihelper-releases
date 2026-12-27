@@ -112,8 +112,8 @@ jobs:
               echo "jar: $JAR ($(stat -c%s "$JAR") байт)"
               echo "классов: $(unzip -l "$JAR" | grep -c '\.class')"
               echo "ассетов: $(unzip -l "$JAR" | grep -c 'assets/')"
-              echo '--- fabric.mod.json:'
-              unzip -p "$JAR" fabric.mod.json | head -12
+              echo '--- fabric.mod.json (полностью):'
+              unzip -p "$JAR" fabric.mod.json | head -40
               echo '--- ключевые классы:'
               unzip -l "$JAR" | grep -E 'evo/Clan(Presence|Analyst|Share|Highlight)|AiMenuView' | head -8
             else
@@ -168,6 +168,7 @@ jobs:
           print("entrypoint:", data.get("entrypoints"))
           print("depends:", data.get("depends"))
           assert data.get("id") == "evohelper", "неверный id"
+          assert "minecraft" in (data.get("depends") or {}), "нет depends.minecraft"
           assert "${" not in str(data.get("version")), "версия не подставилась"
           assert data.get("entrypoints", {}).get("client"), "нет client-энтрипоинта"
           PY
@@ -189,5 +190,10 @@ jobs:
             --notes "Автосборка из ветки \`${{ github.ref_name }}\`, коммит \`${{ github.sha }}\`.
 
           Скачать: \`evohelper-$VERSION.jar\` (НЕ \`-sources\`) и положить в папку \`mods/\`.
-          Требуется Fabric API и Minecraft 26.2."
+          Требуется Fabric API и Minecraft 26.2.
+
+          **Перед установкой удалите из \`mods/\` старые файлы** (в том числе битый \`evohelper-2.8.0.jar\`),
+          иначе Fabric упадёт с \`ParseMetadataException\` на старом файле.
+
+          SHA-256: \`$(cat "$JAR.sha256")\`"
           echo "опубликован релиз $TAG"
