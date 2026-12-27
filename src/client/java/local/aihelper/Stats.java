@@ -278,13 +278,13 @@ public final class Stats {
    }
 
    public static synchronized List<Entry<String, Integer>> topQuestions(int n) {
-      return data.top
-         .entrySet()
-         .stream()
-         .sorted(Entry.comparingByValue().reversed())
-         .limit(n)
-         .map(e -> Map.entry((String)e.getKey(), (Integer)e.getValue()))
-         .toList();
+      List<Entry<String, Integer>> all = new ArrayList<>(data.top.entrySet());
+      all.sort((a, b) -> Integer.compare(b.getValue(), a.getValue()));
+      List<Entry<String, Integer>> out = new ArrayList<>();
+      for (int i = 0; i < all.size() && i < n; i++) {
+         out.add(Map.entry(all.get(i).getKey(), all.get(i).getValue()));
+      }
+      return out;
    }
 
    public static synchronized List<Stats.QSummary> sureQuestions(int n) {
@@ -296,7 +296,7 @@ public final class Stats {
             return v.bad == 0 && (v.fast > 0 || v.confident > 0);
          })
          .sorted(
-            Comparator.comparingInt(e -> ((Stats.QuestionStat)e.getValue()).fast > 0 ? 1 : 0)
+            Comparator.<Entry<String, Stats.QuestionStat>>comparingInt(e -> e.getValue().fast > 0 ? 1 : 0)
                .reversed()
                .thenComparingInt(
                   e -> -(((Stats.QuestionStat)e.getValue()).sent * 3 + ((Stats.QuestionStat)e.getValue()).confident * 2 + ((Stats.QuestionStat)e.getValue()).ok)

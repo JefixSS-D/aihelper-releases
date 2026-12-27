@@ -148,7 +148,7 @@ public final class ObsLogWatcher {
          Stream<ProcessHandle> procs = ProcessHandle.allProcesses();
 
          try {
-            for (ProcessHandle ph : procs::iterator) {
+            for (ProcessHandle ph : (Iterable<ProcessHandle>) procs::iterator) {
                Optional<String> cmdOpt = ph.info().command();
                if (!cmdOpt.isEmpty()) {
                   String cmd = (String)cmdOpt.get();
@@ -226,7 +226,7 @@ public final class ObsLogWatcher {
                Stream<Path> files = Files.list(dir);
 
                try {
-                  for (Path p : files::iterator) {
+                  for (Path p : (Iterable<Path>) files::iterator) {
                      Path fn = p.getFileName();
                      if (fn != null) {
                         String lower = fn.toString().toLowerCase(Locale.ROOT);

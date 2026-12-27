@@ -62,12 +62,19 @@ public final class Gaps {
          g.count++;
          g.last = System.currentTimeMillis();
          if (map.size() > 300) {
-            String drop = (String)((Entry)map.entrySet()
-                  .stream()
-                  .min(Comparator.comparingInt(e -> ((Gaps.Gap)e.getValue()).count).thenComparingLong(e -> ((Gaps.Gap)e.getValue()).last))
-                  .get())
-               .getKey();
-            map.remove(drop);
+            String drop = null;
+            long bestCount = Long.MAX_VALUE;
+            long bestLast = Long.MAX_VALUE;
+            for (Entry<String, Gaps.Gap> e : map.entrySet()) {
+               Gaps.Gap g2 = e.getValue();
+               if (g2 == null) continue;
+               if (g2.count < bestCount || g2.count == bestCount && g2.last < bestLast) {
+                  bestCount = g2.count;
+                  bestLast = g2.last;
+                  drop = e.getKey();
+               }
+            }
+            if (drop != null) map.remove(drop);
          }
 
          save();
@@ -86,8 +93,12 @@ public final class Gaps {
    }
 
    public static synchronized List<Gaps.Gap> top() {
-      List<Gaps.Gap> list = new ArrayList(map.values());
-      list.sort(Comparator.comparingInt(g -> g.count).reversed().thenComparing(Comparator.comparingLong(g -> g.last).reversed()));
+      List<Gaps.Gap> list = new ArrayList<>(map.values());
+      list.sort(
+         Comparator.<Gaps.Gap>comparingInt(g -> g.count)
+            .reversed()
+            .thenComparing(Comparator.<Gaps.Gap>comparingLong(g -> g.last).reversed())
+      );
       return list;
    }
 

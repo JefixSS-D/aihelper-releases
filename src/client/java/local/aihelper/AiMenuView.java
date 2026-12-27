@@ -1261,7 +1261,7 @@ public final class AiMenuView {
          y += 18;
       }
 
-      for (Learner.Proposal p : new ArrayList(Learner.PENDING)) {
+      for (Learner.Proposal p : new ArrayList<>(Learner.PENDING)) {
          if (!p.options().isEmpty()) {
             y = this.drawChoice(g, p, y, mx, my);
          } else {
@@ -1365,7 +1365,7 @@ public final class AiMenuView {
 
       y = this.paragraph(g, "Найдено: " + this.issues.size(), y, -278748) + 2;
 
-      for (BaseCheck.Issue issue : new ArrayList(this.issues)) {
+      for (BaseCheck.Issue issue : new ArrayList<>(this.issues)) {
          List<String> q = this.wrap(issue.q(), this.vw - 16, Integer.MAX_VALUE);
          List<String> d = this.wrap(issue.describe(), this.vw - 16, Integer.MAX_VALUE);
          int h = (q.size() + d.size()) * 10 + 30;

@@ -198,8 +198,8 @@ public final class PanicMode {
          sentAnySincePurge = false;
 
          try {
-            Set<Object> visitedObjects = Collections.newSetFromMap(new IdentityHashMap());
-            Set<Object> visitedCollections = Collections.newSetFromMap(new IdentityHashMap());
+            Set<Object> visitedObjects = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
+            Set<Object> visitedCollections = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
             List<Object> chatTargets = new ArrayList();
             List<PanicMode.SavedBucket> batch = new ArrayList();
             collectChatTargets(mc.gui, chatTargets, visitedObjects, 0);
@@ -213,7 +213,7 @@ public final class PanicMode {
                targetNames.add(target.getClass().getSimpleName());
                List<Object> nestedHolders = new ArrayList();
                nestedHolders.add(target);
-               Set<Object> localVisited = Collections.newSetFromMap(new IdentityHashMap());
+               Set<Object> localVisited = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
                collectExtraMessageHolders(target, nestedHolders, localVisited, 0, false);
 
                for (Object holder : nestedHolders) {
@@ -234,7 +234,7 @@ public final class PanicMode {
             for (Object target : chatTargets) {
                List<Object> nestedHolders = new ArrayList();
                nestedHolders.add(target);
-               Set<Object> localVisited = Collections.newSetFromMap(new IdentityHashMap());
+               Set<Object> localVisited = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
                collectExtraMessageHolders(target, nestedHolders, localVisited, 0, false);
 
                for (Object holder : nestedHolders) {
@@ -279,8 +279,8 @@ public final class PanicMode {
       int restored = 0;
       int bucketsTouched = 0;
       int refreshed = 0;
-      Set<Object> vanillaToRefresh = Collections.newSetFromMap(new IdentityHashMap());
-      Set<Object> evoToRefresh = Collections.newSetFromMap(new IdentityHashMap());
+      Set<Object> vanillaToRefresh = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
+      Set<Object> evoToRefresh = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
 
       for (int bi = batches.size() - 1; bi >= 0; bi--) {
          for (PanicMode.SavedBucket b : (List)batches.get(bi)) {
@@ -291,7 +291,7 @@ public final class PanicMode {
                   if (col instanceof List<?> rawList) {
                      List<Object> list = (List<Object>)rawList;
                      int shift = computePrependShift(list, b.firstAnchorRef());
-                     Set<Object> present = Collections.newSetFromMap(new IdentityHashMap());
+                     Set<Object> present = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
                      present.addAll(list);
 
                      for (PanicMode.SavedItem item : b.items()) {
@@ -303,7 +303,7 @@ public final class PanicMode {
                      }
                   } else {
                      Collection<Object> mut = (Collection<Object>)col;
-                     Set<Object> present = Collections.newSetFromMap(new IdentityHashMap());
+                     Set<Object> present = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
                      present.addAll(mut);
 
                      for (PanicMode.SavedItem item : b.items()) {
@@ -348,7 +348,7 @@ public final class PanicMode {
       Minecraft mc = Minecraft.getInstance();
       if (mc != null && mc.gui != null && vanillaToRefresh.isEmpty() && restored > 0) {
          List<Object> targets = new ArrayList();
-         collectChatTargets(mc.gui, targets, Collections.newSetFromMap(new IdentityHashMap()), 0);
+         collectChatTargets(mc.gui, targets, Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>()), 0);
 
          for (Object t : targets) {
             if (invokeRefresh(t)) {
@@ -392,8 +392,8 @@ public final class PanicMode {
          }
 
          ClassLoader cl = PanicMode.class.getClassLoader();
-         Set<Object> visitedObjs = Collections.newSetFromMap(new IdentityHashMap());
-         Set<Object> visitedCols = Collections.newSetFromMap(new IdentityHashMap());
+         Set<Object> visitedObjs = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
+         Set<Object> visitedCols = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
          Set<Class<?>> scannedClasses = new HashSet();
          List<Object> holders = new ArrayList();
          List<String> classNames = new ArrayList();
@@ -463,7 +463,7 @@ public final class PanicMode {
          }
 
          int refreshed = 0;
-         Set<Object> touchedHolders = Collections.newSetFromMap(new IdentityHashMap());
+         Set<Object> touchedHolders = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
 
          for (Object h : holders) {
             int[] r = cleanCollectionsOn(h, visitedCols, true, true, true, batch, false, true);
@@ -476,7 +476,7 @@ public final class PanicMode {
          }
 
          if (removedTotal > 0) {
-            Set<Object> refreshTargets = Collections.newSetFromMap(new IdentityHashMap());
+            Set<Object> refreshTargets = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
             refreshTargets.addAll(touchedHolders);
 
             for (Object h : holders) {

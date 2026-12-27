@@ -37,6 +37,53 @@ jobs:
         if: always()
         run: tail -n 40 build.log || true
 
+      - name: Инвентарь API (что реально есть в 26.2)
+        if: always()
+        run: |
+          python3 - <<'SCRIPT' > api.txt 2>&1
+          import os, zipfile, subprocess
+          jars = []
+          for root in [os.path.expanduser("~/.gradle/caches")]:
+              for dp, _, fs in os.walk(root):
+                  for f in fs:
+                      if f.endswith(".jar"):
+                          jars.append(os.path.join(dp, f))
+          print("jars:", len(jars))
+          targets = [
+              "net/minecraft/client/multiplayer/PlayerInfo.class",
+              "net/minecraft/client/renderer/MultiBufferSource.class",
+              "net/minecraft/client/renderer/LevelRenderer.class",
+          ]
+          found, want = {}, ["WorldRender", "MultiBuffer", "SubmitNode", "RenderTypes"]
+          hits = []
+          for j in jars:
+              try:
+                  with zipfile.ZipFile(j) as z:
+                      ns = set(z.namelist())
+              except Exception:
+                  continue
+              for t in targets:
+                  if t in ns and t not in found:
+                      found[t] = j
+              for n in ns:
+                  if n.endswith(".class") and any(w in n for w in want):
+                      hits.append(n[:-6].replace("/", "."))
+          for t, j in found.items():
+              print("### " + t + "  (" + os.path.basename(j) + ")")
+              try:
+                  r = subprocess.run(["javap", "-classpath", j, t[:-6].replace("/", ".")],
+                                     capture_output=True, text=True, timeout=180)
+                  lines = [l for l in r.stdout.splitlines()
+                           if any(k in l for k in ("class ", "getProfile", "getName", "renderLineBox", "getBuffer", "lines(", "getMainCamera", "bufferSource"))]
+                  print("\n".join(lines[:120]))
+              except Exception as e:
+                  print("javap fail:", e)
+          print("### классы подходящие:")
+          print("\n".join(sorted(set(hits))[:200]))
+          SCRIPT
+          echo "api.txt: $(wc -c < api.txt) байт"
+          head -c 20000 api.txt
+
       - name: Отчёт в комментарий коммита
         if: always()
         env:
@@ -52,11 +99,15 @@ jobs:
             echo '```'
             echo 'Ошибки компиляции:'
             echo '```'
-            grep -E "error: |error:|\.java:[0-9]+|FAILURE:|What went wrong|Execution failed|A problem occurred|BUILD SUCCESSFUL|BUILD FAILED" build.log | head -n 120
+            grep -A3 -E "error: " build.log | head -n 300
             echo '```'
             echo 'Хвост лога:'
             echo '```'
-            tail -n 50 build.log
+            tail -n 20 build.log
+            echo '```'
+            echo 'API 26.2:'
+            echo '```'
+            head -c 20000 api.txt || true
             echo '```'
           } > report.md
           gh api "repos/$REPO/commits/$SHA/comments" -F body=@report.md > /dev/null || true

@@ -389,7 +389,7 @@ public final class WinCapture {
                      arena.close();
                   }
 
-                  return (boolean)ok;
+                  return ok != 0;
                }
 
                if (arena != null) {

@@ -228,7 +228,7 @@ public final class AiClient {
                long now = System.currentTimeMillis();
                List<AiClient.Api> order = new ArrayList(list);
                order.sort(
-                  Comparator.comparingInt(ax -> COOL_UNTIL.getOrDefault(ax.id(), 0L) > now ? 1 : 0)
+                  Comparator.<AiClient.Api>comparingInt(ax -> COOL_UNTIL.getOrDefault(ax.id(), 0L) > now ? 1 : 0)
                      .thenComparingInt(ax -> load(ax).get())
                      .thenComparingInt(AiClient.Api::number)
                );

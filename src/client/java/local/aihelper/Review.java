@@ -146,7 +146,7 @@ public final class Review {
    public static int addProposals() {
       int n = 0;
 
-      for (Learner.Proposal p : new ArrayList(Learner.PENDING)) {
+      for (Learner.Proposal p : new ArrayList<>(Learner.PENDING)) {
          if (!p.question().isEmpty() && p.options().isEmpty()) {
             Review.Item item = find(p.question());
             if (item == null) {
