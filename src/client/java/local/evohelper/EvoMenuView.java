@@ -2858,7 +2858,7 @@ public final class EvoMenuView {
                   -10194810
                )
                + 2;
-            y = this.toggle(g, "Сообщения мода в чате", cfg.chat_messages, y, mx, my, () -> {
+            y = this.toggle(g, "Сообщения мода в чате (выключено: только тосты)", cfg.chat_messages, y, mx, my, () -> {
                cfg.chat_messages = !cfg.chat_messages;
                Config.save();
             });

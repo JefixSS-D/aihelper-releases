@@ -658,22 +658,16 @@ public final class ChatListener {
       QUEUE.clear();
    }
 
+   /**
+    * В чат мод не пишет ни строки: всё, что раньше уходило в чат («[AI] Ответ: ...»),
+    * показывается тостом в углу и пишется в лог. Никаких сообщений от мода в чате нет.
+    */
    private static void say(Component c) {
-      Config cfg = Config.get();
-      if (!cfg.safe_mode && cfg.chat_messages && !DiscordGuard.isSharing()) {
-         PanicMode.recordSent(c);
-         Minecraft mc = Minecraft.getInstance();
-         if (mc.player != null) {
-            if (mc.isSameThread()) {
-               mc.player.sendSystemMessage(c);
-            } else {
-               mc.execute(() -> {
-                  if (mc.player != null) {
-                     mc.player.sendSystemMessage(c);
-                  }
-               });
-            }
-         }
+      String text = c == null ? "" : c.getString();
+      EvoHelperClient.LOG.info("EvoHelper: {}", text);
+      Minecraft mc = Minecraft.getInstance();
+      if (mc != null) {
+         mc.execute(() -> Toasts.add(Toasts.Kind.LEARNING, "EvoHelper", text, 0x6AC98E));
       }
    }
 

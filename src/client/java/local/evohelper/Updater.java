@@ -225,7 +225,7 @@ public final class Updater {
             status = "обновлён до " + currentVersion;
             state = Updater.State.UP_TO_DATE;
             EvoHelperClient.LOG.info("EvoHelper успешно обновлён до версии {}", currentVersion);
-            queueChat(Component.literal("[AI] Обновление установлено! Текущая версия: " + currentVersion).withColor(7268256));
+            queueChat(Component.literal("Обновление установлено! Текущая версия: " + currentVersion).withColor(7268256));
          } else {
             Path stagedPath = safeChild(dir, pending.file());
             if (stagedPath != null && Files.isRegularFile(stagedPath, new LinkOption[0])) {
@@ -539,15 +539,9 @@ public final class Updater {
    }
 
    public static void tick() {
-      Minecraft mc = Minecraft.getInstance();
-      if (mc.player != null) {
-         Component msg = (Component)PENDING_CHAT.getAndSet(null);
-         Config cfg = Config.get();
-         if (msg != null && !cfg.safe_mode && cfg.chat_messages && !DiscordGuard.isSharing()) {
-            PanicMode.recordSent(msg);
-            mc.player.sendSystemMessage(msg);
-         }
-      }
+      // Раньше здесь текст обновления вываливался в чат. В чат мод не пишет:
+      // очередь просто чистится, само сообщение уже показано тостом.
+      PENDING_CHAT.set(null);
    }
 
    public static boolean openReleasePage() {
@@ -581,7 +575,7 @@ public final class Updater {
 
    private static void notifyUpdateAvailable(UpdateCore.ReleaseInfo release) {
       onClientThread(() -> Toasts.add(Toasts.Kind.LEARNING, "Доступен EvoHelper " + release.version(), "Откройте Настройки -> Общие для ссылки.", -10504961));
-      MutableComponent msg = Component.literal("[AI] Доступно обновление EvoHelper " + release.version() + " (у вас " + currentVersion + "). ")
+      MutableComponent msg = Component.literal("Доступно обновление EvoHelper " + release.version() + " (у вас " + currentVersion + "). ")
          .withColor(6272255);
       if (UpdateCore.isAllowedReleaseUrl(release.htmlUrl(), "JefixSS-D/aihelper")) {
          Style link = Style.EMPTY
@@ -602,7 +596,7 @@ public final class Updater {
       onClientThread(() -> Toasts.add(Toasts.Kind.LEARNING, "EvoHelper " + release.version() + " готов", "SHA-256 OK. Закройте игру для установки.", -11152260));
       queueChat(
          Component.literal(
-               "[AI] EvoHelper " + release.version() + " скачан и проверен (SHA-256 OK). Полностью закройте и снова запустите Minecraft для замены файла."
+               "EvoHelper " + release.version() + " скачан и проверен (SHA-256 OK). Полностью закройте и снова запустите Minecraft для замены файла."
             )
             .withColor(7268256)
       );
@@ -613,11 +607,14 @@ public final class Updater {
       PENDING_CHAT.set(null);
    }
 
+   /**
+    * В чат мод не пишет НИЧЕГО: сообщения об обновлении идут тостом в углу и в лог.
+    * Метод оставлен, чтобы не переписывать все вызовы, и теперь означает «показать тост».
+    */
    private static void queueChat(Component msg) {
-      Config cfg = Config.get();
-      if (!cfg.safe_mode && cfg.chat_messages && !DiscordGuard.isSharing()) {
-         PENDING_CHAT.set(msg);
-      }
+      String text = msg == null ? "" : msg.getString();
+      EvoHelperClient.LOG.info("EvoHelper: {}", text);
+      onClientThread(() -> Toasts.add(Toasts.Kind.LEARNING, "EvoHelper", text, -11152260));
    }
 
    private static void onClientThread(Runnable r) {
