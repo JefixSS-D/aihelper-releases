@@ -11,6 +11,7 @@ import local.evohelper.evo.EvoConfig;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.ClientStarted;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.ClientStopping;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.EndTick;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
@@ -68,7 +69,13 @@ public final class EvoHelperClient implements ClientModInitializer {
       safe("клавиши", Keys::register);
       safe("подсветка", ClanHighlight::register);
       safe("обновления", Updater::start);
-      safe("скрытие-от-записи", DiscordGuard::start);
+      // ВАЖНО: DiscordGuard и прогрев оверлея трогают AWT/Win32 и делают это в фоновом потоке.
+      // Если запустить их до создания окна игры, glfwInit падает с "The GLFW library is not initialized",
+      // поэтому стартуем строго после CLIENT_STARTED (окно и GLFW уже готовы).
+      safe("скрытие-от-записи", () -> ClientLifecycleEvents.CLIENT_STARTED.register((ClientStarted)client -> {
+         EvoBoot.note("client started: окно игры создано, GLFW готов");
+         safe("скрытие-от-записи-старт", DiscordGuard::start);
+      }));
 
       // Автоответов в чате, авточата, обучения, Telegram-бота и пароля устройства нет:
       // мод работает как инструмент — кланы, проверки, подсветка, таймеры и ИИ по запросу.
