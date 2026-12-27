@@ -136,6 +136,7 @@ jobs:
               echo '--- mixin/refmap:'
               unzip -l "$JAR" | grep -Ei 'mixin|refmap' || echo 'mixin/refmap в jar НЕТ'
               echo '--- refmap содержимое:'
+              javap -v -p -classpath "$JAR" local.evohelper.mixin.GlfwPreInitMixin 2>&1 | grep -E "method=|_initGlfw|method_" | head -10
               unzip -p "$JAR" evohelper.refmap.json 2>/dev/null | head -c 1500 || echo 'refmap нет'
             else
               echo 'jar не найден'
@@ -174,6 +175,15 @@ jobs:
         with:
           name: evohelper-jar
           path: build/libs/*.jar
+
+      - name: Миксин перемаплен? (аннотация внутри собранного класса)
+        if: always()
+        run: |
+          JAR=$(ls build/libs/*.jar 2>/dev/null | grep -v sources | head -1)
+          if [ -z "$JAR" ]; then echo "jar нет"; exit 0; fi
+          echo "### javap миксина:"
+          javap -v -p -classpath "$JAR" local.evohelper.mixin.GlfwPreInitMixin 2>&1 \
+            | grep -E "Inject|method=|targets|RuntimeVisible|_initGlfw|method_" | head -30
 
       - name: Запрет ранних вызовов GLFW в коде
         run: |
