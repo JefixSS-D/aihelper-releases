@@ -123,6 +123,16 @@ public final class Keys {
             // паник-мод или оверлей не сработал — обычное меню по клавише всегда доступно
             if (!ok && (!safe || Config.get().menu_in_safe_mode)) {
                client.gui.setScreen(new EvoScreen());
+               ok = client.gui.screen() != null;
+            }
+
+            if (ok) {
+               EvoHelperClient.LOG.info("EvoHelper: меню открыто по клавише {} ({})", openKeyLabel(), client.gui.screen().getClass().getSimpleName());
+            } else {
+               EvoHelperClient.LOG.warn(
+                  "EvoHelper: клавиша {} нажата, но меню не открылось (safe_mode={}, menu_in_safe_mode={})",
+                  new Object[]{openKeyLabel(), safe, Config.get().menu_in_safe_mode}
+               );
             }
          }
 
