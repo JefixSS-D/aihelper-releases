@@ -142,6 +142,10 @@ public final class ClanHighlight {
          String nick = p.getName().getString();
          int color = withAlpha(ClanPresence.colorFor(nick), alpha);
 
+         int fillColor = withAlpha(ClanPresence.colorFor(nick), Math.max(0, Math.min(160, alpha)));
+         if (budget > 0) {
+            budget -= fillSilhouette(g, sx, sy, ok, fillColor, budget);
+         }
          if (budget > 0) {
             for (int[] e : EDGES) {
                if (!ok[e[0]] || !ok[e[1]]) continue;
@@ -170,6 +174,103 @@ public final class ClanHighlight {
          g.fill(tx - 3, ty - 2, tx + tw + 3, ty + 9, withAlpha(0x101018, Math.min(200, alpha + 60)));
          g.text(font, label, tx, ty, color | 0xFF000000, true);
       }
+   }
+
+
+   /**
+    * Полупрозрачная заливка силуэта: строится выпуклая оболочка спроецированных углов
+    * хитбокса и заливается по строкам. Это ближайший аналог тинта модели из EvoChat
+    * (там красили вершинный поток через MultiBufferSource, которого в 26.2 нет),
+    * с той разницей, что красится только видимое — сквозь стены ничего не светится.
+    */
+   private static int fillSilhouette(GuiGraphicsExtractor g, double[] sx, double[] sy, boolean[] ok, int color, int budget) {
+      double[] xs = new double[8];
+      double[] ys = new double[8];
+      int n = 0;
+      for (int i = 0; i < 8; i++) {
+         if (!ok[i]) continue;
+         xs[n] = sx[i];
+         ys[n] = sy[i];
+         n++;
+      }
+      if (n < 3) return 0;
+
+      // сортировка по (x, y) — простая вставками, точек всего 8
+      for (int i = 1; i < n; i++) {
+         double x = xs[i];
+         double y = ys[i];
+         int j = i - 1;
+         while (j >= 0 && (xs[j] > x || xs[j] == x && ys[j] > y)) {
+            xs[j + 1] = xs[j];
+            ys[j + 1] = ys[j];
+            j--;
+         }
+         xs[j + 1] = x;
+         ys[j + 1] = y;
+      }
+
+      double[] hx = new double[16];
+      double[] hy = new double[16];
+      int k = 0;
+      for (int i = 0; i < n; i++) {
+         while (k >= 2 && cross(hx[k - 2], hy[k - 2], hx[k - 1], hy[k - 1], xs[i], ys[i]) <= 0.0) {
+            k--;
+         }
+         hx[k] = xs[i];
+         hy[k] = ys[i];
+         k++;
+      }
+      for (int i = n - 2, lower = k + 1; i >= 0; i--) {
+         while (k >= lower && cross(hx[k - 2], hy[k - 2], hx[k - 1], hy[k - 1], xs[i], ys[i]) <= 0.0) {
+            k--;
+         }
+         hx[k] = xs[i];
+         hy[k] = ys[i];
+         k++;
+      }
+      if (k > 1) k--;
+      if (k < 3) return 0;
+
+      double minY = Double.MAX_VALUE;
+      double maxY = -Double.MAX_VALUE;
+      for (int i = 0; i < k; i++) {
+         if (hy[i] < minY) minY = hy[i];
+         if (hy[i] > maxY) maxY = hy[i];
+      }
+
+      int y0 = (int) Math.floor(minY);
+      int y1 = (int) Math.ceil(maxY);
+      if (y1 - y0 > 4000) return 0;
+
+      int used = 0;
+      for (int y = y0; y <= y1; y++) {
+         if (used >= budget) break;
+         double scan = y + 0.5;
+         double left = Double.MAX_VALUE;
+         double right = -Double.MAX_VALUE;
+         for (int i = 0; i < k; i++) {
+            int j = (i + 1) % k;
+            double ya = hy[i];
+            double yb = hy[j];
+            if (ya == yb) continue;
+            if (scan < Math.min(ya, yb) || scan >= Math.max(ya, yb)) continue;
+            double t = (scan - ya) / (yb - ya);
+            double x = hx[i] + (hx[j] - hx[i]) * t;
+            if (x < left) left = x;
+            if (x > right) right = x;
+         }
+         if (left > right) continue;
+         int xa = (int) Math.round(left);
+         int xb = (int) Math.round(right);
+         if (xb <= xa) continue;
+         g.fill(xa, y, xb, y + 1, color);
+         used++;
+      }
+      return used;
+   }
+
+   private static double cross(double ax, double ay, double bx, double by, double cx, double cy) {
+      return (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
    }
 
    /**
