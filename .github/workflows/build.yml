@@ -156,11 +156,19 @@ jobs:
 
       - name: Публикация релиза с jar
         if: success()
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: build-${{ github.run_number }}
-          name: EvoHelper build ${{ github.run_number }}
-          body: |
-            Автосборка из ветки `${{ github.ref_name }}`, коммит `${{ github.sha }}`.
-            Скачайте `evohelper-*.jar` (НЕ `-sources`) и положите в папку `mods/`.
-          files: build/libs/*.jar
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(grep -m1 '^version=' gradle.properties | cut -d= -f2 | tr -d ' \r')
+          TAG="v$VERSION"
+          JAR="build/libs/evohelper-$VERSION.jar"
+          sha256sum "$JAR" | awk '{print $1}' > "$JAR.sha256"
+          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" "$JAR" "$JAR.sha256" \
+            --title "EvoHelper v$VERSION" \
+            --latest \
+            --notes "Автосборка из ветки \`${{ github.ref_name }}\`, коммит \`${{ github.sha }}\`.
+
+          Скачать: \`evohelper-$VERSION.jar\` (НЕ \`-sources\`) и положить в папку \`mods/\`.
+          Требуется Fabric API и Minecraft 26.2."
+          echo "опубликован релиз $TAG"

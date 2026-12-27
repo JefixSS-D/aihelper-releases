@@ -359,6 +359,12 @@ public final class UpdateCore {
       }
 
       for (UpdateCore.AssetInfo a : candidates) {
+         if (a.name().toLowerCase(Locale.ROOT).startsWith("evohelper-")) {
+            return a;
+         }
+      }
+
+      for (UpdateCore.AssetInfo a : candidates) {
          if (a.name().toLowerCase(Locale.ROOT).startsWith("aihelper-")) {
             return a;
          }
