@@ -28,7 +28,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public final class AiHelperClient implements ClientModInitializer {
-   public static final Logger LOG = LoggerFactory.getLogger("aihelper");
+   public static final Logger LOG = LoggerFactory.getLogger(EvoPaths.MOD_ID);
 
    public void onInitializeClient() {
       WinCapture.prepareHeadlessIfWindows();
@@ -64,7 +64,7 @@ public final class AiHelperClient implements ClientModInitializer {
          ClanTimers.tick();
          ClanPresence.tick();
       });
-      HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("aihelper", "toasts"), (graphics, delta) -> {
+      HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(EvoPaths.MOD_ID, "toasts"), (graphics, delta) -> {
          if (Minecraft.getInstance().gui.screen() == null) {
             Toasts.render(graphics);
          }
@@ -78,6 +78,9 @@ public final class AiHelperClient implements ClientModInitializer {
             AiChatButton.attach(client, screen, scaledWidth);
          }
       });
-      LOG.info("EvoHelper v{} загружен. Конфиг: {}", Updater.currentVersion(), Config.dir());
+      LOG.info("EvoHelper v{} загружен. Конфиг: {}", Updater.currentVersion(), EvoPaths.root());
+      LOG.info("EvoHelper: клавиша меню {}, игроков в базе {}, ИИ-ключей {}",
+         Keys.open == null ? "не зарегистрирована" : Keys.open.getTranslatedKeyMessage().getString(),
+         ClanBase.all().size(), Config.get().providers.size());
    }
 }

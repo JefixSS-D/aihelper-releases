@@ -62,7 +62,7 @@ public final class Knowledge {
    }
 
    public static Path file() {
-      return Config.dir().resolve("knowledge.txt");
+      return EvoPaths.file("ai/knowledge.txt");
    }
 
    public static synchronized void load() {
@@ -365,7 +365,7 @@ public final class Knowledge {
    }
 
    private static Path backupFile() {
-      return Config.dir().resolve("knowledge.backup.txt");
+      return EvoPaths.file("ai/knowledge.backup.txt");
    }
 
    private static void backup() throws IOException {

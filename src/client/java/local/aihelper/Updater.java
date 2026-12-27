@@ -130,7 +130,7 @@ public final class Updater {
       try {
          FabricLoader loader = FabricLoader.getInstance();
          modsDir = loader.getGameDir().resolve("mods").toAbsolutePath().normalize();
-         Optional<ModContainer> self = loader.getModContainer("aihelper");
+         Optional<ModContainer> self = loader.getModContainer(EvoPaths.MOD_ID);
          if (self.isPresent()) {
             currentVersion = ((ModContainer)self.get()).getMetadata().getVersion().getFriendlyString();
             activeJar = resolveActiveJar(((ModContainer)self.get()).getOrigin(), modsDir);
@@ -229,7 +229,7 @@ public final class Updater {
          } else {
             Path stagedPath = safeChild(dir, pending.file());
             if (stagedPath != null && Files.isRegularFile(stagedPath, new LinkOption[0])) {
-               String err = UpdateCore.verifyJar(stagedPath, "aihelper", pending.version(), pending.sha256());
+               String err = UpdateCore.verifyJar(stagedPath, EvoPaths.MOD_ID, pending.version(), pending.sha256());
                if (err != null) {
                   AiHelperClient.LOG.warn("Подготовленное обновление не прошло повторную проверку ({}), отменено", err);
                   safeDeletePendingFiles(pending);
@@ -405,7 +405,7 @@ public final class Updater {
                if (part != null && target != null) {
                   try {
                      downloadFileWithSafeRedirects(jar.downloadUrl(), part, DOWNLOAD_TIMEOUT, 52428800L);
-                     String verifyErr = UpdateCore.verifyJar(part, "aihelper", release.version(), expectedSha);
+                     String verifyErr = UpdateCore.verifyJar(part, EvoPaths.MOD_ID, release.version(), expectedSha);
                      if (verifyErr != null) {
                         Files.deleteIfExists(part);
                         state = Updater.State.ERROR;
@@ -489,7 +489,7 @@ public final class Updater {
                return;
             }
 
-            String err = UpdateCore.verifyJar(stagedPath, "aihelper", pending.version(), pending.sha256());
+            String err = UpdateCore.verifyJar(stagedPath, EvoPaths.MOD_ID, pending.version(), pending.sha256());
             if (err != null) {
                AiHelperClient.LOG.warn("Отказ от замены JAR при выходе: {}", err);
                safeDeletePendingFiles(pending);

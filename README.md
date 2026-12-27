@@ -70,18 +70,27 @@
 - **Автообновление** — родной `Updater`, репозиторий из `config/aihelper/config.json`
   (`update_repo`, по умолчанию `JefixSS-D/EvoHelper`).
 
-## Файлы
+## Файлы (всё разложено по папкам)
 
 ```
-src/client/java/local/aihelper/        — исходники 2.6.30 (декомпиляция) + правки
-src/client/java/local/aihelper/evo/    — ClanBase, ClanParser, ClanTracker, ClanCheck, ClanChecker,
-                                         ClanHighlight, ClanTimers, ClanPresence, ClanAnalyst,
-                                         ClanShare, EvoConfig
-config/aihelper/config.json            — ключи API, модели, update_repo, safe_mode
-config/aihelper/evo.json               — кланы, проверка, подсветка, таймеры, промт, разборы ИИ,
-                                         ID устройства и журнал обменов
-config/aihelper/players.json           — база игроков с присутствием и статистикой
+config/evohelper/
+  settings.json          — общие настройки мода
+  stats.json             — счётчики
+  outcomes/backups/      — бэкапы базы знаний
+  ai/
+    providers.json       — нейросети: API-ключи, модели, роли, порядок
+    prompt.txt           — свой промт (правится обычным текстом)
+    knowledge.txt        — база знаний для ИИ
+  clans/
+    evo.json             — кланы: проверка, подсветка, таймеры, обмен
+    players.json         — база игроков с присутствием и статистикой
+    tactics/<клан>.txt   — разбор и тактика от ИИ, отдельный файл на клан
+  updates/               — скачанные обновления
 ```
+
+Старые файлы из `config/aihelper/` переносятся автоматически при первом запуске
+(`config.json` → `settings.json`, `evo.json` и `players.json` → `clans/`, `knowledge.txt` → `ai/`).
+Mod id теперь `evohelper`, поэтому старый AiHelper можно держать рядом — конфликта не будет.
 
 ## Сборка
 

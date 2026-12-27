@@ -170,16 +170,37 @@ public final class Config {
       return instance;
    }
 
+   /** Корень конфигов: config/evohelper (всё разложено по папкам, см. EvoPaths). */
    public static Path dir() {
-      return FabricLoader.getInstance().getConfigDir().resolve("aihelper");
+      return EvoPaths.root();
    }
 
+   /** Общие настройки — отдельный файл, ключи нейросетей лежат в ai/providers.json. */
    private static Path file() {
-      return dir().resolve("config.json");
+      return EvoPaths.file("settings.json");
+   }
+
+   /** Только нейросети: ключи, модели, роли, порядок. */
+   private static Path providersFile() {
+      return EvoPaths.file("ai/providers.json");
+   }
+
+   /** Файл со списком нейросетей (для раздельного хранения). */
+   private static final class ProvidersOnly {
+      List<Config.Provider> providers;
+      String active_prompt;
+      double temperature;
+      int max_tokens;
+      int timeout_sec;
+      boolean thinking;
+      String ai_rules;
+      int max_answer_chars;
+      int knowledge_max_chars;
    }
 
    public static void load() {
       try {
+         EvoPaths.migrateLegacy();
          Files.createDirectories(dir(), new FileAttribute[0]);
          Path f = file();
          if (Files.exists(f, new LinkOption[0])) {
@@ -188,8 +209,24 @@ public final class Config {
                instance = c;
             }
          }
+         // ключи и модели держим отдельно от общих настроек
+         Path pf = providersFile();
+         if (Files.exists(pf, new LinkOption[0])) {
+            ProvidersOnly p = (ProvidersOnly)GSON.fromJson(Files.readString(pf, StandardCharsets.UTF_8), ProvidersOnly.class);
+            if (p != null) {
+               if (p.providers != null) instance.providers = p.providers;
+               if (p.active_prompt != null) instance.active_prompt = p.active_prompt;
+               if (p.ai_rules != null) instance.ai_rules = p.ai_rules;
+               instance.temperature = p.temperature > 0 ? p.temperature : instance.temperature;
+               instance.max_tokens = p.max_tokens > 0 ? p.max_tokens : instance.max_tokens;
+               instance.timeout_sec = p.timeout_sec > 0 ? p.timeout_sec : instance.timeout_sec;
+               instance.thinking = p.thinking;
+               instance.max_answer_chars = p.max_answer_chars > 0 ? p.max_answer_chars : instance.max_answer_chars;
+               instance.knowledge_max_chars = p.knowledge_max_chars > 0 ? p.knowledge_max_chars : instance.knowledge_max_chars;
+            }
+         }
       } catch (Exception e) {
-         AiHelperClient.LOG.error("Не удалось прочитать config.json, используются значения по умолчанию", e);
+         AiHelperClient.LOG.error("Не удалось прочитать настройки EvoHelper, используются значения по умолчанию", e);
       }
 
       instance.fixup();
@@ -201,7 +238,23 @@ public final class Config {
          Files.createDirectories(dir(), new FileAttribute[0]);
          Files.writeString(file(), GSON.toJson(instance), StandardCharsets.UTF_8, new OpenOption[0]);
       } catch (IOException e) {
-         AiHelperClient.LOG.error("Не удалось сохранить config.json", e);
+         AiHelperClient.LOG.error("Не удалось сохранить settings.json", e);
+      }
+
+      try {
+         ProvidersOnly p = new ProvidersOnly();
+         p.providers = instance.providers;
+         p.active_prompt = instance.active_prompt;
+         p.ai_rules = instance.ai_rules;
+         p.temperature = instance.temperature;
+         p.max_tokens = instance.max_tokens;
+         p.timeout_sec = instance.timeout_sec;
+         p.thinking = instance.thinking;
+         p.max_answer_chars = instance.max_answer_chars;
+         p.knowledge_max_chars = instance.knowledge_max_chars;
+         Files.writeString(providersFile(), GSON.toJson(p), StandardCharsets.UTF_8, new OpenOption[0]);
+      } catch (IOException e) {
+         AiHelperClient.LOG.error("Не удалось сохранить ai/providers.json", e);
       }
    }
 

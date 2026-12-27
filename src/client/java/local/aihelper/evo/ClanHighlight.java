@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
  * поэтому за блоком метки нет — как и договаривались, опции отключить это нет.
  */
 public final class ClanHighlight {
-	private static final Identifier ID = Identifier.fromNamespaceAndPath("aihelper", "evo_highlight");
+	private static final Identifier ID = Identifier.fromNamespaceAndPath(local.aihelper.EvoPaths.MOD_ID, "evo_highlight");
 
 	private ClanHighlight() {
 	}

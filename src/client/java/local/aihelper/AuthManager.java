@@ -610,7 +610,7 @@ public final class AuthManager {
 
    private static String readBakedUrl() {
       try {
-         Optional<ModContainer> opt = FabricLoader.getInstance().getModContainer("aihelper");
+         Optional<ModContainer> opt = FabricLoader.getInstance().getModContainer("evohelper");
          if (opt.isEmpty()) {
             return "";
          }

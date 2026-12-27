@@ -31,16 +31,24 @@ public final class Keys {
    }
 
    static void register() {
-      Category category = Category.register(Identifier.fromNamespaceAndPath("aihelper", "main"));
-      open = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.aihelper.open", Type.KEYSYM, 74, category));
+      Category category = Category.register(Identifier.fromNamespaceAndPath(EvoPaths.MOD_ID, "main"));
+      open = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.evohelper.open", Type.KEYSYM, 74, category));
       ClientTickEvents.END_CLIENT_TICK.register((EndTick)client -> {
          boolean safe = Config.get().safe_mode;
 
          while (open.consumeClick()) {
-            if (!safe && client.gui.screen() == null) {
-               StealthOverlay.openPreferred(client);
-            } else if (safe && Config.get().menu_in_safe_mode && client.gui.screen() == null) {
-               // паник-мод включён: оверлей не показываем, но обычное меню по клавише доступно
+            if (client.gui.screen() != null) continue;
+            boolean ok = false;
+            if (!safe) {
+               try {
+                  StealthOverlay.openPreferred(client);
+                  ok = client.gui.screen() != null;
+               } catch (Throwable t) {
+                  AiHelperClient.LOG.error("Не удалось открыть меню (оверлей), открываю обычное окно", t);
+               }
+            }
+            // паник-мод или оверлей не сработал — обычное меню по клавише всегда доступно
+            if (!ok && (!safe || Config.get().menu_in_safe_mode)) {
                client.gui.setScreen(new AiScreen());
             }
          }

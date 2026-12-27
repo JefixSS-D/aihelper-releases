@@ -42,12 +42,31 @@ public final class ClanAnalyst {
 	}
 
 	public static String result(String clan) {
-		return EvoConfig.get().clan_tactics.getOrDefault(key(clan), "");
+		String k = key(clan);
+		try {
+			java.nio.file.Path f = file(k);
+			if (java.nio.file.Files.isRegularFile(f)) {
+				return java.nio.file.Files.readString(f, java.nio.charset.StandardCharsets.UTF_8).trim();
+			}
+		} catch (Throwable ignored) {
+		}
+		return EvoConfig.get().clan_tactics.getOrDefault(k, "");
+	}
+
+	/** Файл разбора: config/evohelper/clans/tactics/<клан>.txt */
+	private static java.nio.file.Path file(String key) {
+		String safe = key.replaceAll("[^\\p{L}\\p{N}_-]", "_");
+		return local.aihelper.EvoPaths.file("clans/tactics/" + safe + ".txt");
 	}
 
 	public static void clear(String clan) {
-		EvoConfig.get().clan_tactics.remove(key(clan));
-		ERROR.remove(key(clan));
+		String k = key(clan);
+		EvoConfig.get().clan_tactics.remove(k);
+		ERROR.remove(k);
+		try {
+			java.nio.file.Files.deleteIfExists(file(k));
+		} catch (Throwable ignored) {
+		}
 		EvoConfig.save();
 	}
 
@@ -77,6 +96,12 @@ public final class ClanAnalyst {
 			if (text.length() > max) text = text.substring(0, max).trim() + "…";
 			EvoConfig.get().clan_tactics.put(k, text);
 			EvoConfig.save();
+			try {
+				java.nio.file.Path f = file(k);
+				java.nio.file.Files.createDirectories(f.getParent());
+				java.nio.file.Files.writeString(f, text, java.nio.charset.StandardCharsets.UTF_8);
+			} catch (Throwable ignored) {
+			}
 		});
 	}
 

@@ -147,7 +147,7 @@ public final class EvoConfig {
 	}
 
 	private static Path file() {
-		return FabricLoader.getInstance().getConfigDir().resolve("aihelper").resolve("evo.json");
+		return local.aihelper.EvoPaths.file("clans/evo.json");
 	}
 
 	public static void load() {
@@ -160,6 +160,14 @@ public final class EvoConfig {
 				}
 			}
 			instance.fix();
+			// свой промт держим отдельным текстовым файлом: удобно править и передавать
+			try {
+				Path prompt = local.aihelper.EvoPaths.file("ai/prompt.txt");
+				if (Files.exists(prompt)) {
+					instance.ai_prompt = Files.readString(prompt, StandardCharsets.UTF_8).trim();
+				}
+			} catch (Throwable ignored) {
+			}
 			save();
 		} catch (Throwable t) {
 			instance = new EvoConfig();
@@ -171,6 +179,8 @@ public final class EvoConfig {
 		try {
 			Files.createDirectories(path.getParent());
 			Files.writeString(path, GSON.toJson(instance, EvoConfig.class), StandardCharsets.UTF_8);
+			Path prompt = local.aihelper.EvoPaths.file("ai/prompt.txt");
+			Files.writeString(prompt, instance.ai_prompt == null ? "" : instance.ai_prompt, StandardCharsets.UTF_8);
 		} catch (IOException ignored) {
 		}
 	}

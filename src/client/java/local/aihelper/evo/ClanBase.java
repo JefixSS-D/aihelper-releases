@@ -31,7 +31,7 @@ public final class ClanBase {
 	}
 
 	private static Path file() {
-		return FabricLoader.getInstance().getConfigDir().resolve("aihelper").resolve("players.json");
+		return local.aihelper.EvoPaths.file("clans/players.json");
 	}
 
 	public static void load() {
