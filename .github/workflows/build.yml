@@ -201,8 +201,10 @@ jobs:
           Скачать: \`evohelper-$VERSION.jar\` (НЕ \`-sources\`) и положить в папку \`mods/\`.
           Требуется Fabric API и Minecraft 26.2.
 
-          **Перед установкой удалите из \`mods/\` старые файлы** (в том числе битый \`evohelper-2.8.0.jar\`),
-          иначе Fabric упадёт с \`ParseMetadataException\` на старом файле.
+          **Обязательно удалите из \`mods/\`:** старые \`evohelper-*.jar\` и **\`aihelper-*.jar\`**
+          (старый AiHelper). У старого AiHelper те же имена классов — Fabric грузит все моды в один
+          classloader, и его код перехватывает наш. После запуска проверьте \`config/evohelper/boot.log\`:
+          там должно быть \`preLaunch\` и \`client init: OK\`.
 
           SHA-256: \`$(cat "$JAR.sha256")\`"
           echo "опубликован релиз $TAG"
