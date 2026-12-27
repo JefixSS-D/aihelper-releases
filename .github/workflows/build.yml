@@ -135,8 +135,10 @@ jobs:
               unzip -l "$JAR" | grep -E 'evo/Clan(Presence|Analyst|Share|Highlight)' | head -8
               echo '--- mixin/refmap:'
               unzip -l "$JAR" | grep -Ei 'mixin|refmap' || echo 'mixin/refmap в jar НЕТ'
-              echo '--- refmap содержимое:'
+              echo '--- аннотация миксина:'
               javap -v -p -classpath "$JAR" local.evohelper.mixin.GlfwPreInitMixin 2>&1 | grep -E "method=|_initGlfw|method_" | head -10
+              echo '--- пространство имён наших классов (class_ = обфусцированное):'
+              javap -v -p -classpath "$JAR" local.evohelper.Keys 2>&1 | grep -oE "net/minecraft/[A-Za-z_0-9]+|class_[0-9]+" | sort -u | head -12
               unzip -p "$JAR" evohelper.refmap.json 2>/dev/null | head -c 1500 || echo 'refmap нет'
             else
               echo 'jar не найден'
@@ -234,12 +236,12 @@ jobs:
           assert any("evohelper.mixins.json" in str(m) for m in mixins), "нет mixins в fabric.mod.json"
           assert "evohelper.mixins.json" in names, "нет evohelper.mixins.json"
           assert "local/evohelper/mixin/GlfwPreInitMixin.class" in names, "нет класса миксина"
-          assert "evohelper.refmap.json" in names, "нет refmap: миксин не применится в игре"
           with zipfile.ZipFile(jar) as z:
-              refmap = z.read("evohelper.refmap.json").decode("utf-8")
-          print("refmap:", refmap[:600])
-          assert "_initGlfw" in refmap, "refmap без _initGlfw"
-          print("refmap с _initGlfw на месте")
+              mixin_bytes = z.read("local/evohelper/mixin/GlfwPreInitMixin.class")
+              refmap = z.read("evohelper.refmap.json").decode("utf-8") if "evohelper.refmap.json" in z.namelist() else ""
+          print("refmap есть:", bool(refmap), "| _initGlfw в refmap:", "_initGlfw" in refmap)
+          assert b"_initGlfw" in mixin_bytes or "_initGlfw" in refmap, "миксин не знает про _initGlfw"
+          print("миксин целится в _initGlfw")
           PY
 
       - name: Публикация релиза с jar

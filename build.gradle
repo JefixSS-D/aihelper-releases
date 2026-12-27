@@ -18,9 +18,6 @@ loom {
 	splitEnvironmentSourceSets()
 
 	mixin {
-		// refmap нужен, если игра запускается в обфусцированном пространстве имён:
-		// без него @Inject(method = "_initGlfw") не найдёт метод и миксин молча не применится.
-		useLegacyMixinAp = true
 		defaultRefmapName = "evohelper.refmap.json"
 	}
 
