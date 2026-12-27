@@ -169,6 +169,15 @@ jobs:
           print("depends:", data.get("depends"))
           assert data.get("id") == "evohelper", "неверный id"
           assert "minecraft" in (data.get("depends") or {}), "нет depends.minecraft"
+          eps = data.get("entrypoints") or {}
+          assert "preLaunch" in eps, "нет preLaunch-энтрипоинта"
+          with zipfile.ZipFile(jar) as z:
+              names = set(z.namelist())
+          for kind, lst in eps.items():
+              for e in lst:
+                  cls = e.split("::")[0].replace(".", "/") + ".class"
+                  assert cls in names, f"нет класса {cls} для энтрипоинта {kind}"
+          print("энтрипоинты на месте:", {k: v for k, v in eps.items()})
           assert "${" not in str(data.get("version")), "версия не подставилась"
           assert data.get("entrypoints", {}).get("client"), "нет client-энтрипоинта"
           PY
