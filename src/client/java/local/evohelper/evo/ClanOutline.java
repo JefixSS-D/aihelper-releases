@@ -42,11 +42,11 @@ public final class ClanOutline {
          }
 
          String nick = player.getName().getString();
-         // как у них: красим только тех, у кого вообще есть цвет отношения/клана,
-         // остальные остаются обычными
+         // Подсветка ТОЛЬКО по моему выбору в меню: квадрат у клана или у игрока.
+         // Само по себе наличие клана ничего не подсвечивает.
          ClanPlayer rec = ClanBase.get(nick);
-         boolean relation = cfg.enemies.contains(nick) || cfg.friends.contains(nick);
-         if (!relation && (rec == null || !rec.hasClan())) {
+         boolean chosen = cfg.isNickHighlighted(nick) || (rec != null && rec.hasClan() && cfg.isClanHighlighted(rec.clan));
+         if (!chosen) {
             state.outlineColor = 0;
             return;
          }

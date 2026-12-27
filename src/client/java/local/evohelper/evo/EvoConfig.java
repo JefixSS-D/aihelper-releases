@@ -59,6 +59,10 @@ public final class EvoConfig {
 	public Map<String, String> clan_colors = new LinkedHashMap<>();
 	public List<String> enemies = new ArrayList<>();
 	public List<String> friends = new ArrayList<>();
+	/** Кланы, которым подсветку включил Я вручную (квадрат в меню). Пусто — никого. */
+	public List<String> highlight_clans = new ArrayList<>();
+	/** Ники, которым подсветку включил Я вручную. */
+	public List<String> highlight_nicks = new ArrayList<>();
 
 	// ------------------------------------------------------------ ИИ
 	/** Свой промт: подмешивается к системной инструкции чата и аналитика. */
@@ -75,6 +79,45 @@ public final class EvoConfig {
 	public int presence_scan_sec = 5;
 	/** Готовые разборы кланов от ИИ: клан → текст тактики. */
 	public Map<String, String> clan_tactics = new LinkedHashMap<>();
+
+
+	// ------------------------------------------------------------ ручная подсветка
+
+	/** Подсвечивается ли ник (явно, вручную). */
+	public boolean isNickHighlighted(String nick) {
+		if (nick == null) return false;
+		for (String n : highlight_nicks) {
+			if (n != null && n.equalsIgnoreCase(nick)) return true;
+		}
+		return false;
+	}
+
+	/** Подсвечивается ли клан (явно, вручную). */
+	public boolean isClanHighlighted(String clan) {
+		if (clan == null || clan.isBlank()) return false;
+		for (String c : highlight_clans) {
+			if (c != null && c.equalsIgnoreCase(clan)) return true;
+		}
+		return false;
+	}
+
+	public void toggleNickHighlight(String nick) {
+		if (nick == null || nick.isBlank()) return;
+		if (isNickHighlighted(nick)) {
+			highlight_nicks.removeIf(n -> n != null && n.equalsIgnoreCase(nick));
+		} else {
+			highlight_nicks.add(nick);
+		}
+	}
+
+	public void toggleClanHighlight(String clan) {
+		if (clan == null || clan.isBlank()) return;
+		if (isClanHighlighted(clan)) {
+			highlight_clans.removeIf(c -> c != null && c.equalsIgnoreCase(clan));
+		} else {
+			highlight_clans.add(clan);
+		}
+	}
 
 	// ------------------------------------------------------------ обмен
 	/** ID устройства (HWID) — создаётся один раз, нужен для обмена базой между игроками. */

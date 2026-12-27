@@ -3833,10 +3833,19 @@ public final class EvoMenuView {
 
       String right = (p.level > 0 ? "ур." + p.level + " " : "") + (p.verified ? "✓" : (p.online ? "●" : ""));
       if (!right.isBlank()) {
-         this.text(g, right, this.vx + this.vw - 8 - g.width(right), y + 4, p.verified ? -13315175 : -6642248);
+         this.text(g, right, this.vx + this.vw - 96 - g.width(right), y + 4, p.verified ? -13315175 : -6642248);
       }
 
-      this.clickable(this.vx, y, this.vw - 62, 16, () -> ClanChecker.start(List.of(p.nick)));
+      // подсветка этого игрока — вручную
+      boolean nickOn = cfg.isNickHighlighted(p.nick);
+      rounded(g, this.vx + this.vw - 78, y + 4, 10, 10, nickOn ? cfg.colorFor(p.nick, p.clan, 255) : -12434878);
+      this.clickable(this.vx + this.vw - 80, y + 2, 14, 14, () -> {
+         cfg.toggleNickHighlight(p.nick);
+         EvoConfig.save();
+         this.flash((cfg.isNickHighlighted(p.nick) ? "Подсветка вкл: " : "Подсветка выкл: ") + p.nick, -13315175);
+      });
+
+      this.clickable(this.vx, y, this.vw - 96, 16, () -> ClanChecker.start(List.of(p.nick)));
       this.button(g, "≠", this.vx + this.vw - 58, y + 2, 14, 13, mx, my, false, () -> {
          if (cfg.isEnemy(p.nick)) {
             cfg.enemies.removeIf(n -> n.equalsIgnoreCase(p.nick));
@@ -3870,7 +3879,9 @@ public final class EvoMenuView {
       y = this.paragraph(
          g,
          "Игроки и кланы собираются из чата: мод читает ник и [клан] рядом с ним. "
-            + "Клик по строке выбирает клан, клик по цветному квадрату меняет цвет клана.",
+            + "Клик по строке выбирает клан, клик по цветному квадрату меняет цвет клана. "
+            + "Подсветка в игре включается ТОЛЬКО вручную: серый квадрат справа у клана или у игрока — клик, "
+            + "квадрат становится цветным, и только тогда игрок светится.",
          y,
          -6642248
       );
@@ -3892,7 +3903,17 @@ public final class EvoMenuView {
             rounded(g, this.vx + 4, y + 4, 8, 8, EvoConfig.parseHex(cfg.clanColorHex(clan), -11714561));
             this.text(g, clan, this.vx + 16, y + 4, selected ? accentText() : -920071);
             String right = e.getValue() + " чел.";
-            this.text(g, right, this.vx + this.vw - 8 - g.width(right), y + 4, -6642248);
+            int rightX = this.vx + this.vw - 8 - g.width(right);
+            this.text(g, right, rightX, y + 4, -6642248);
+
+            // подсветка всего клана — вручную
+            boolean clanOn = cfg.isClanHighlighted(clan);
+            rounded(g, rightX - 20, y + 4, 10, 10, clanOn ? EvoConfig.parseHex(cfg.clanColorHex(clan), -11714561) : -12434878);
+            this.clickable(rightX - 22, y + 2, 14, 14, () -> {
+               cfg.toggleClanHighlight(clan);
+               EvoConfig.save();
+               this.flash((cfg.isClanHighlighted(clan) ? "Подсветка клана вкл: " : "Подсветка клана выкл: ") + clan, -13315175);
+            });
             this.clickable(this.vx, y, this.vw, 16, () -> {
                cfg.selected_clan = selected ? "" : clan;
                EvoConfig.save();
