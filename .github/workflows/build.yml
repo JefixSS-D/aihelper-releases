@@ -183,7 +183,9 @@ jobs:
           if [ -z "$JAR" ]; then echo "jar нет"; exit 0; fi
           echo "### javap миксина:"
           javap -v -p -classpath "$JAR" local.evohelper.mixin.GlfwPreInitMixin 2>&1 \
-            | grep -E "Inject|method=|targets|RuntimeVisible|_initGlfw|method_" | head -30
+            | grep -E "Inject|method=|targets|_initGlfw|method_" | head -20
+          echo "### ссылки на классы Minecraft в нашем классе (class_ = обфусцированное пространство):"
+          javap -v -p -classpath "$JAR" local.evohelper.Keys 2>&1 | grep -oE "net/minecraft/[A-Za-z_0-9]+|class_[0-9]+" | sort -u | head -10
 
       - name: Запрет ранних вызовов GLFW в коде
         run: |
@@ -232,6 +234,12 @@ jobs:
           assert any("evohelper.mixins.json" in str(m) for m in mixins), "нет mixins в fabric.mod.json"
           assert "evohelper.mixins.json" in names, "нет evohelper.mixins.json"
           assert "local/evohelper/mixin/GlfwPreInitMixin.class" in names, "нет класса миксина"
+          assert "evohelper.refmap.json" in names, "нет refmap: миксин не применится в игре"
+          with zipfile.ZipFile(jar) as z:
+              refmap = z.read("evohelper.refmap.json").decode("utf-8")
+          print("refmap:", refmap[:600])
+          assert "_initGlfw" in refmap, "refmap без _initGlfw"
+          print("refmap с _initGlfw на месте")
           PY
 
       - name: Публикация релиза с jar
