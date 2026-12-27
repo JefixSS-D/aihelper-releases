@@ -370,7 +370,7 @@ public final class EvoMenuView {
             EvoConfig.save();
          }
       });
-      this.repoBox = this.box("JefixSS-D/EvoHelper", 80, Config.get().update_repo, v -> {
+      this.repoBox = this.box(UpdateCore.DEFAULT_REPO, 80, Config.get().update_repo, v -> {
          if (v != null && !v.isBlank()) {
             Config.get().update_repo = v.trim();
             Config.save();
@@ -4179,8 +4179,8 @@ public final class EvoMenuView {
       return this.paragraph(
          g,
          panic
-            ? "Паник-мод включён: подсветка, парсинг и проверки выключены. Меню открывается по клавише J."
-            : "Паник-мод выключает подсветку, парсинг чата и проверки, но меню по клавише J остаётся.",
+            ? "Паник-мод включён: подсветка, парсинг и проверки выключены. Меню открывается по клавише " + Keys.open.getTranslatedKeyMessage().getString() + "."
+            : "Паник-мод выключает подсветку, парсинг чата и проверки, но меню по клавише " + Keys.open.getTranslatedKeyMessage().getString() + " остаётся.",
          y,
          panic ? -298619 : -10194810
       );
