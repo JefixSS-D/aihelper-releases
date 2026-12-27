@@ -117,12 +117,14 @@ jobs:
                       try:
                           r = subprocess.run(["javap", "-p", "-classpath", j, cls],
                                              capture_output=True, text=True, timeout=180)
-                          lines = [l.strip() for l in r.stdout.splitlines()
-                                   if any(k in l for k in ("render", "submit", "updateRenderState", "setShaderColor",
-                                                           "MultiBufferSource", "VertexConsumer", "outline", "Color",
-                                                           "tint", "Shade"))]
-                          print("### " + label + " (" + cls + "):")
-                          print("\n".join(lines[:40]))
+                          lines = [l.strip() for l in r.stdout.splitlines()]
+                          if "EntityRenderer" in cls or "EntityRenderState" in cls:
+                              print("### " + label + " (" + cls + ") ПОЛНОСТЬЮ:")
+                              print("\n".join(lines[:60]))
+                          else:
+                              keep = [l for l in lines if any(k in l for k in ("render", "submit", "outline", "Color", "tint"))]
+                              print("### " + label + " (" + cls + "):")
+                              print("\n".join(keep[:40]))
                       except Exception as e:
                           print("javap fail:", e)
                   break
