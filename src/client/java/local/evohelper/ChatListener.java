@@ -57,6 +57,13 @@ public final class ChatListener {
    }
 
    private static void handle(String line) {
+      // клан из чата — парсер EvoChat (ник [клан] [уровень]:), пишем сразу в базу
+      if (line != null) {
+         try {
+            local.evohelper.evo.ClanChatParser.parse(line);
+         } catch (Throwable ignored) {
+         }
+      }
       if (line != null && !line.isBlank() && !line.startsWith("[AI] ")) {
          Config cfg = Config.get();
          if (!cfg.safe_mode && cfg.enabled) {

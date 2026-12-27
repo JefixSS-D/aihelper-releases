@@ -1,0 +1,60 @@
+package local.evohelper.evo;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+
+/**
+ * Подсветка как в EvoChat 1.2.0, но тем, что в 26.2 вообще существует.
+ *
+ * У них (PlayerHighlightMixin) модель игрока красилась подменой MultiBufferSource на
+ * TintVertexConsumerProvider с цветом клана и силой getHighlightStrength(). В 26.2
+ * MultiBufferSource выпилен, вершинный поток не перехватить, зато у EntityRenderState
+ * есть outlineColor — ванильный контур модели, цвет которого задаётся здесь.
+ *
+ * Цвет тот же, что у них: ClanHighlightConfig.getEffectiveColor(clan) → враги #FF5555,
+ * друзья #55FF55, свой цвет клана, иначе — без подсветки. Себя не красим, как и они.
+ * Контур рисуется сквозь стены — это поведение ванильного outline, оставлено как просили.
+ */
+public final class ClanOutline {
+   private ClanOutline() {
+   }
+
+   public static void apply(Entity entity, EntityRenderState state) {
+      if (state == null) {
+         return;
+      }
+
+      try {
+         EvoConfig cfg = EvoConfig.get();
+         if (!cfg.active() || !cfg.highlight || !cfg.highlight_players) {
+            state.outlineColor = 0;
+            return;
+         }
+         if (!(entity instanceof Player player)) {
+            return;
+         }
+
+         Minecraft mc = Minecraft.getInstance();
+         if (mc == null || mc.player == null || player == mc.player) {
+            return;
+         }
+
+         String nick = player.getName().getString();
+         // как у них: красим только тех, у кого вообще есть цвет отношения/клана,
+         // остальные остаются обычными
+         ClanPlayer rec = ClanBase.get(nick);
+         boolean relation = cfg.enemies.contains(nick) || cfg.friends.contains(nick);
+         if (!relation && (rec == null || !rec.hasClan())) {
+            state.outlineColor = 0;
+            return;
+         }
+
+         int rgb = ClanPresence.colorFor(nick);
+         int alpha = Math.max(48, Math.min(255, Math.round(cfg.highlight_alpha / 100.0F * 255.0F)));
+         state.outlineColor = (alpha << 24) | (rgb & 0xFFFFFF);
+      } catch (Throwable ignored) {
+      }
+   }
+}

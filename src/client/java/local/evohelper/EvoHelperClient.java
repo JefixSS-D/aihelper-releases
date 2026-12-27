@@ -3,7 +3,6 @@ package local.evohelper;
 import local.evohelper.evo.ClanBase;
 import local.evohelper.evo.ClanCheck;
 import local.evohelper.evo.ClanChecker;
-import local.evohelper.evo.ClanHighlight;
 import local.evohelper.evo.ClanPresence;
 import local.evohelper.evo.ClanTimers;
 import local.evohelper.evo.ClanTracker;
@@ -69,7 +68,6 @@ public final class EvoHelperClient implements ClientModInitializer {
          safe("конфиг-сохранение", EvoConfig::save);
       }));
       safe("клавиши", Keys::register);
-      safe("подсветка", ClanHighlight::register);
       safe("обновления", Updater::start);
       // ВАЖНО: DiscordGuard и прогрев оверлея трогают AWT/Win32 и делают это в фоновом потоке.
       // Если запустить их до создания окна игры, glfwInit падает с "The GLFW library is not initialized",
