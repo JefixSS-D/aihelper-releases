@@ -17,6 +17,79 @@ public final class Keys {
    private Keys() {
    }
 
+   /**
+    * Человекочитаемое имя привязки. Minecraft отдаёт сырой ключ перевода
+    * ("key.keyboard.n", "key.mouse.left"), поэтому разбираем его сами.
+    */
+   public static String label(String raw) {
+      if (raw == null || raw.isBlank()) {
+         return "нет";
+      }
+
+      String code = raw;
+      if (code.startsWith("key.keyboard.")) {
+         code = code.substring("key.keyboard.".length());
+      } else if (code.startsWith("key.mouse.")) {
+         String mouse = code.substring("key.mouse.".length());
+         if (mouse.equals("left")) {
+            return "ЛКМ";
+         }
+         if (mouse.equals("right")) {
+            return "ПКМ";
+         }
+         if (mouse.equals("middle")) {
+            return "СКМ";
+         }
+         return "Мышь " + mouse;
+      } else if (!code.startsWith("key.")) {
+         return raw;
+      }
+
+      if (code.equals("space")) {
+         return "Space";
+      }
+      if (code.equals("escape")) {
+         return "Esc";
+      }
+      if (code.equals("enter")) {
+         return "Enter";
+      }
+      if (code.equals("tab")) {
+         return "Tab";
+      }
+      if (code.equals("backspace")) {
+         return "Backspace";
+      }
+      if (code.equals("delete")) {
+         return "Delete";
+      }
+      if (code.equals("left") || code.equals("right") || code.equals("up") || code.equals("down")) {
+         return code.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + code.substring(1);
+      }
+      if (code.startsWith("left.") || code.startsWith("right.")) {
+         int dot = code.indexOf('.');
+         String side = code.startsWith("left.") ? "L" : "R";
+         return side + code.substring(dot + 1).replace('.', ' ').toUpperCase(java.util.Locale.ROOT);
+      }
+      if (code.length() == 1) {
+         return code.toUpperCase(java.util.Locale.ROOT);
+      }
+      return code.replace('.', ' ').toUpperCase(java.util.Locale.ROOT);
+   }
+
+   /** Подпись клавиши открытия меню (по умолчанию N). */
+   public static String openKeyLabel() {
+      if (open == null) {
+         return "нет";
+      }
+
+      try {
+         return label(open.getTranslatedKeyMessage().getString());
+      } catch (Throwable ignored) {
+         return "N";
+      }
+   }
+
    public static String restoreKeyLabel() {
       int code = Config.get().restore_key;
       if (code <= 0) {
@@ -24,7 +97,7 @@ public final class Keys {
       }
 
       try {
-         return Type.KEYSYM.getOrCreate(code).getDisplayName().getString();
+         return label(Type.KEYSYM.getOrCreate(code).getDisplayName().getString());
       } catch (Throwable ignored) {
          return "Key " + code;
       }

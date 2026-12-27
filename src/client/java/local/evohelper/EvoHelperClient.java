@@ -43,7 +43,7 @@ public final class EvoHelperClient implements ClientModInitializer {
       EvoBoot.note("client init: старт");
       try {
          init();
-         EvoBoot.note("client init: OK, клавиша " + (Keys.open == null ? "нет" : Keys.open.getTranslatedKeyMessage().getString()));
+         EvoBoot.note("client init: OK, клавиша " + (Keys.openKeyLabel()));
       } catch (Throwable t) {
          EvoBoot.note("client init: ПАДЕНИЕ " + t);
          LOG.error("EvoHelper: инициализация упала целиком", t);
@@ -106,7 +106,7 @@ public final class EvoHelperClient implements ClientModInitializer {
       LOG.info("EvoHelper v{} загружен. Конфиг: {}", Updater.currentVersion(), EvoPaths.root());
       LOG.info(
          "EvoHelper: меню по клавише {}, игроков в базе {}, нейросетей с ключом {}",
-         Keys.open == null ? "НЕ зарегистрировано" : Keys.open.getTranslatedKeyMessage().getString(),
+         Keys.open == null ? "НЕ зарегистрировано" : Keys.openKeyLabel(),
          ClanBase.all().size(),
          Config.get().providers.size()
       );

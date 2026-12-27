@@ -2850,7 +2850,7 @@ public final class EvoMenuView {
             y = this.paragraph(
                   g,
                   "Выключает мод, закрывает меню, скрывает кнопку ✦ AI, отключает "
-                     + Keys.open.getTranslatedKeyMessage().getString()
+                     + Keys.openKeyLabel()
                      + " и прячет прошлые [AI]-сообщения из чата. Вернуть меню: "
                      + Keys.restoreKeyLabel()
                      + ", вернуть сообщения — кнопкой выше.",
@@ -3036,7 +3036,7 @@ public final class EvoMenuView {
             );
             rounded(g, this.vx, y, this.vw, 20, -15065302);
             this.text(g, "Клавиша меню", this.vx + 8, y + 6, -920071);
-            String key = this.binding ? "нажмите..." : Keys.open.getTranslatedKeyMessage().getString();
+            String key = this.binding ? "нажмите..." : Keys.openKeyLabel();
             this.button(g, key, this.vx + this.vw - 92, y + 3, 88, 14, mx, my, this.binding, () -> this.binding = true);
             yield y + 23;
          }
@@ -4179,8 +4179,8 @@ public final class EvoMenuView {
       return this.paragraph(
          g,
          panic
-            ? "Паник-мод включён: подсветка, парсинг и проверки выключены. Меню открывается по клавише " + Keys.open.getTranslatedKeyMessage().getString() + "."
-            : "Паник-мод выключает подсветку, парсинг чата и проверки, но меню по клавише " + Keys.open.getTranslatedKeyMessage().getString() + " остаётся.",
+            ? "Паник-мод включён: подсветка, парсинг и проверки выключены. Меню открывается по клавише " + Keys.openKeyLabel() + "."
+            : "Паник-мод выключает подсветку, парсинг чата и проверки, но меню по клавише " + Keys.openKeyLabel() + " остаётся.",
          y,
          panic ? -298619 : -10194810
       );
