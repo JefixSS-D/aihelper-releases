@@ -32,6 +32,15 @@ public final class ClanPresence {
 		return n;
 	}
 
+	/** Игрок написал в чат: считается, что он в сети (даже если таб скрыт). */
+	public static void markChat(String nick) {
+		if (nick == null || nick.isBlank() || !EvoConfig.get().active()) return;
+		ClanPlayer p = ClanBase.get(nick);
+		if (p == null) return;
+		p.markChat();
+		ClanBase.requestSave();
+	}
+
 	public static void tick() {
 		if (!EvoConfig.get().active()) return;
 		long now = System.currentTimeMillis();
@@ -58,6 +67,7 @@ public final class ClanPresence {
 			}
 			if (p.online != on) {
 				p.online = on;
+				if (on) p.seenBy = "таб";
 				changed = true;
 			}
 		}

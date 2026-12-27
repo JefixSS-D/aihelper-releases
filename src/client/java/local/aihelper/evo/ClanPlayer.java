@@ -26,6 +26,11 @@ public final class ClanPlayer {
 	public long lastCheck;
 	/** Секунды присутствия по часам суток (0..23). */
 	public long[] hourSeconds = new long[24];
+	/** Сообщений в чате (тоже доказывает, что был в сети). */
+	public int messages;
+	public long lastChat;
+	/** Чем последний раз подтвердилось присутствие: таб / чат / проверка. */
+	public String seenBy = "";
 
 	public ClanPlayer() {
 	}
@@ -56,11 +61,22 @@ public final class ClanPlayer {
 		if (hour >= 0 && hour < 24) this.hourSeconds[hour] += seconds;
 	}
 
+	/** Игрок написал в чат — значит был в сети. */
+	public void markChat() {
+		long now = System.currentTimeMillis();
+		this.messages++;
+		this.lastChat = now;
+		this.lastSeen = now;
+		this.seenBy = "чат";
+		if (this.firstSeen == 0L) this.firstSeen = now;
+	}
+
 	/** Отметка о проверке через /statistics. */
 	public void markCheck(boolean answered) {
 		this.checks++;
 		this.lastCheck = System.currentTimeMillis();
 		if (answered) {
+			this.seenBy = "проверка";
 			this.lastSeen = this.lastCheck;
 			if (this.firstSeen == 0L) this.firstSeen = this.lastCheck;
 		}
@@ -109,6 +125,13 @@ public final class ClanPlayer {
 		if (mins <= 0L) return "—";
 		if (mins < 60L) return mins + " мин";
 		return (mins / 60L) + " ч " + (mins % 60L) + " мин";
+	}
+
+	/** Источник данных о присутствии для интерфейса. */
+	public String seenByText() {
+		if (this.online) return "в табе";
+		if (this.seenBy == null || this.seenBy.isBlank()) return "нет данных";
+		return this.seenBy;
 	}
 
 	public String lastSeenText() {

@@ -76,6 +76,39 @@ public final class EvoConfig {
 	/** Готовые разборы кланов от ИИ: клан → текст тактики. */
 	public Map<String, String> clan_tactics = new LinkedHashMap<>();
 
+	// ------------------------------------------------------------ обмен
+	/** ID устройства (HWID) — создаётся один раз, нужен для обмена базой между игроками. */
+	public String device_id = "";
+	/** Имя устройства в интерфейсе обмена. */
+	public String device_name = "";
+	/** Передавать вместе с базой статистику присутствия. */
+	public boolean share_presence = true;
+	/** Передавать заметки редактора. */
+	public boolean share_notes = true;
+	/** Журнал обменов: кто, когда, сколько записей. */
+	public List<Share> shares = new ArrayList<>();
+
+	/** Запись журнала обмена базами. */
+	public static final class Share {
+		public String id = "";
+		public String name = "";
+		/** "in" — получили, "out" — отдали. */
+		public String dir = "in";
+		public long at = System.currentTimeMillis();
+		public int players;
+
+		public Share() {
+		}
+
+		public Share(String id, String name, String dir, int players) {
+			this.id = id == null ? "" : id;
+			this.name = name == null ? "" : name;
+			this.dir = dir;
+			this.players = players;
+			this.at = System.currentTimeMillis();
+		}
+	}
+
 	// ------------------------------------------------------------ таймеры
 	public boolean timers = true;
 	public List<Timer> timers_list = new ArrayList<>(List.of(

@@ -49,6 +49,7 @@ public final class ClanTracker {
 				if (mismatch && cfg.report_mismatch) {
 					Toasts.add(Toasts.Kind.PROBLEM, "Клан изменился: " + nick, clan, 0xFFFF5252);
 				}
+				ClanPresence.markChat(nick);
 				push(new Seen(line, nick, clan, level, true));
 				return;
 			}
@@ -61,6 +62,7 @@ public final class ClanTracker {
 		}
 		parsed++;
 		ClanBase.see(p.nick(), p.clan(), p.level(), "чат");
+		ClanPresence.markChat(p.nick());
 		push(new Seen(line, p.nick(), p.clan(), p.level(), true));
 	}
 

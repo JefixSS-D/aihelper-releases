@@ -6,6 +6,7 @@ import local.aihelper.evo.ClanBase;
 import local.aihelper.evo.ClanChecker;
 import local.aihelper.evo.ClanPlayer;
 import local.aihelper.evo.ClanPresence;
+import local.aihelper.evo.ClanShare;
 import local.aihelper.evo.ClanTimers;
 import local.aihelper.evo.EvoConfig;
 import java.io.IOException;
@@ -60,6 +61,12 @@ public final class AiMenuView {
    private UiInput editClan;
    private UiInput editLevel;
    private UiInput editNote;
+   private UiInput shareOut;
+   private UiInput shareIn;
+   private UiInput deviceNameBox;
+   private String shareOutText = "";
+   private String shareInText = "";
+   private String shareResult = "";
    private String editTarget = "";
    private String baseSearchText = "";
    private String statsClan = "";
@@ -355,6 +362,14 @@ public final class AiMenuView {
       this.editClan = this.box("клан", 24, "", v -> {});
       this.editLevel = this.box("уровень", 4, "1", v -> {});
       this.editNote = this.box("заметка", 64, "", v -> {});
+      this.shareOut = this.box("код для передачи", 400000, this.shareOutText, v -> this.shareOutText = v);
+      this.shareIn = this.box("вставьте код от другого игрока", 400000, this.shareInText, v -> this.shareInText = v);
+      this.deviceNameBox = this.box("имя устройства", 32, ClanShare.deviceName(), v -> {
+         if (v != null && !v.isBlank()) {
+            EvoConfig.get().device_name = v.trim();
+            EvoConfig.save();
+         }
+      });
       this.repoBox = this.box("JefixSS-D/EvoHelper", 80, Config.get().update_repo, v -> {
          if (v != null && !v.isBlank()) {
             Config.get().update_repo = v.trim();
@@ -549,6 +564,7 @@ public final class AiMenuView {
             case CLANS -> this.drawEvoClans(g, top, mx, mouseY);
             case BASE -> this.drawEvoBase(g, top, mx, mouseY);
             case EDITOR -> this.drawEvoEditor(g, top, mx, mouseY);
+            case SHARE -> this.drawEvoShare(g, top, mx, mouseY);
             case STATS -> this.drawEvoStats(g, top, mx, mouseY);
             case CHECK -> this.drawEvoCheck(g, top, mx, mouseY);
             case HIGHLIGHT -> this.drawEvoHighlight(g, top, mx, mouseY);
@@ -3157,7 +3173,10 @@ public final class AiMenuView {
             this.editNick,
             this.editClan,
             this.editLevel,
-            this.editNote
+            this.editNote,
+            this.shareOut,
+            this.shareIn,
+            this.deviceNameBox
          }
       );
    }
@@ -4657,6 +4676,112 @@ public final class AiMenuView {
       return this.paragraph(g, "Активность в сети: " + ClanPresence.agoText(ClanPresence.lastSeenAny(clan)), y + 2, DIM);
    }
 
+   /** «Обмен»: передать базу другому игроку и принять чужую. */
+   private int drawEvoShare(UiCanvas g, int y, int mx, int my) {
+      EvoConfig cfg = EvoConfig.get();
+      String id = ClanShare.deviceId();
+      String name = ClanShare.deviceName();
+      rounded(g, this.vx, y, this.vw, 40, -15065302);
+      this.text(g, "Моё устройство", this.vx + 8, y + 6, accentText());
+      this.text(g, "ID: " + id, this.vx + 8, y + 17, WHITE);
+      this.text(g, g.plainSubstrByWidth("Имя: " + name + " · записей в базе: " + ClanBase.all().size(), this.vw - 16), this.vx + 8, y + 27, GREY);
+      y += 46;
+      y = this.field(g, "Имя устройства (так тебя увидят другие)", this.deviceNameBox, y);
+      y = this.evoButtons(
+         g,
+         y,
+         mx,
+         my,
+         new String[]{"Копировать ID", "Собрать код: вся база", "Собрать код: клан"},
+         new Runnable[]{
+            () -> {
+               this.copyClip(id);
+               this.flash("ID скопирован: " + id, -13315175);
+            },
+            () -> this.buildShare(""),
+            () -> {
+               String clan = cfg.selected_clan;
+               if (clan == null || clan.isBlank()) {
+                  this.flash("Сначала выберите клан во вкладке «Кланы»", -278748);
+               } else {
+                  this.buildShare(clan);
+               }
+            }
+         }
+      );
+      y += 4;
+      y = this.paragraph(g, "Код собирается у тебя на компьютере и никуда не уходит. Скинь его в ЛС/дискорд — второй игрок вставит ниже и получит базу.", y, DIM);
+      if (this.shareOutText != null && !this.shareOutText.isBlank()) {
+         rounded(g, this.vx, y, this.vw, 26, -15065302);
+         this.text(g, "Готов код: " + this.shareOutText.length() + " символов", this.vx + 8, y + 5, -13315175);
+         this.text(g, "Скопирован в буфер обмена — вставляй куда угодно", this.vx + 8, y + 16, GREY);
+         this.button(g, "Скопировать", this.vx + this.vw - 82, y + 5, 76, 15, mx, my, false, () -> {
+            this.copyClip(this.shareOutText);
+            this.flash("Код скопирован", -13315175);
+         });
+         y += 32;
+      }
+      y = this.field(g, "Код для передачи", this.shareOut, y);
+      this.text(g, "Принять чужую базу", this.vx, y + 2, accentText());
+      y += 14;
+      y = this.field(g, "Вставьте код от игрока (Ctrl+V)", this.shareIn, y);
+      y = this.evoButtons(
+         g,
+         y,
+         mx,
+         my,
+         new String[]{"Импортировать", "Очистить поле"},
+         new Runnable[]{
+            () -> {
+               ClanShare.Result r = ClanShare.importCode(this.shareInText);
+               this.shareResult = r.message();
+               this.flash(r.message(), r.ok() ? -13315175 : -298619);
+               if (r.ok()) this.shareIn.setValue("");
+            },
+            () -> {
+               this.shareIn.setValue("");
+               this.shareResult = "";
+            }
+         }
+      );
+      if (this.shareResult != null && !this.shareResult.isBlank()) {
+         y = this.paragraph(g, this.shareResult, y, this.shareResult.startsWith("Принято") ? -13315175 : -298619);
+      }
+      y = this.toggle(g, "Передавать статистику присутствия", cfg.share_presence, y, mx, my, () -> {
+         cfg.share_presence = !cfg.share_presence;
+         EvoConfig.save();
+      });
+      y = this.toggle(g, "Передавать заметки", cfg.share_notes, y, mx, my, () -> {
+         cfg.share_notes = !cfg.share_notes;
+         EvoConfig.save();
+      });
+      y += 4;
+      this.text(g, "Журнал обменов", this.vx, y, GREY);
+      y += 12;
+      if (cfg.shares == null || cfg.shares.isEmpty()) {
+         return this.paragraph(g, "Пока пусто.", y, DIM);
+      }
+      int i = 0;
+
+      for (EvoConfig.Share sh : new ArrayList<>(cfg.shares)) {
+         if (i++ >= 8) break;
+         String line = ("in".equals(sh.dir) ? "получено от " : "отдано · ") + sh.name + " · " + sh.players + " записей · " + ClanPresence.agoText(sh.at);
+         this.text(g, g.plainSubstrByWidth(line, this.vw), this.vx, y, "in".equals(sh.dir) ? WHITE : GREY);
+         y += 10;
+      }
+
+      return y;
+   }
+
+   /** Сборка кода и копирование в буфер. */
+   private void buildShare(String clan) {
+      String code = ClanShare.export(clan);
+      this.shareOutText = code;
+      this.shareOut.setValue(code);
+      this.copyClip(code);
+      this.flash("Код собран: " + code.length() + " символов, скопирован", -13315175);
+   }
+
    /** Дашборд: сводка по моду и быстрые переходы. */
    private int drawEvoOverview(UiCanvas g, int y, int mx, int my) {
       EvoConfig cfg = EvoConfig.get();
@@ -4806,6 +4931,7 @@ public final class AiMenuView {
       CLANS("Кланы"),
       BASE("База"),
       EDITOR("Редактор"),
+      SHARE("Обмен"),
       STATS("Статистика"),
       CHECK("Проверка"),
       HIGHLIGHT("Подсветка"),
