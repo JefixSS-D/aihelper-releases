@@ -30,46 +30,59 @@ import org.slf4j.LoggerFactory;
 public final class AiHelperClient implements ClientModInitializer {
    public static final Logger LOG = LoggerFactory.getLogger(EvoPaths.MOD_ID);
 
+   /** Любая подсистема может упасть — сам мод и меню должны подняться всё равно. */
+   private static void safe(String what, Runnable action) {
+      try {
+         action.run();
+      } catch (Throwable t) {
+         LOG.error("EvoHelper: подсистема «" + what + "» не запустилась", t);
+      }
+   }
+
    public void onInitializeClient() {
-      WinCapture.prepareHeadlessIfWindows();
-      Config.load();
-      EvoConfig.load();
-      ClanBase.load();
-      Stats.load();
-      ClientLifecycleEvents.CLIENT_STOPPING.register((ClientStopping)client -> {
-         DiscordGuard.stop();
-         StealthOverlay.shutdown();
-         Updater.onStopping();
-         ClanBase.save();
-         EvoConfig.save();
-      });
-      Keys.register();
-      ClanHighlight.register();
-      Knowledge.load();
-      Updater.start();
-      DiscordGuard.start();
-      // Автоответов в чате, авточата, обучения, Telegram-бота и пароля устройства больше нет:
+      safe("windows", WinCapture::prepareHeadlessIfWindows);
+      safe("настройки", Config::load);
+      safe("конфиг кланов", EvoConfig::load);
+      safe("база игроков", ClanBase::load);
+      safe("статистика", Stats::load);
+      safe("база знаний", Knowledge::load);
+
+      safe("выход", () -> ClientLifecycleEvents.CLIENT_STOPPING.register((ClientStopping)client -> {
+         safe("скрытие-стоп", DiscordGuard::stop);
+         safe("оверлей-стоп", StealthOverlay::shutdown);
+         safe("обновления-стоп", Updater::onStopping);
+         safe("база-сохранение", ClanBase::save);
+         safe("конфиг-сохранение", EvoConfig::save);
+      }));
+      safe("клавиши", Keys::register);
+      safe("подсветка", ClanHighlight::register);
+      safe("обновления", Updater::start);
+      safe("скрытие-от-записи", DiscordGuard::start);
+
+      // Автоответов в чате, авточата, обучения, Telegram-бота и пароля устройства нет:
       // мод работает как инструмент — кланы, проверки, подсветка, таймеры и ИИ по запросу.
-      ClientReceiveMessageEvents.GAME.register((Game)(message, overlay) -> {
-         if (!overlay) {
-            ClanTracker.onLine(message);
-         }
+      safe("чат", () -> {
+         ClientReceiveMessageEvents.GAME.register((Game)(message, overlay) -> {
+            if (!overlay) {
+               ClanTracker.onLine(message);
+            }
+         });
+         ClientReceiveMessageEvents.CHAT.register((Chat)(message, signed, sender, bound, timestamp) -> ClanTracker.onLine(message));
       });
-      ClientReceiveMessageEvents.CHAT.register((Chat)(message, signed, sender, bound, timestamp) -> ClanTracker.onLine(message));
-      ClientTickEvents.END_CLIENT_TICK.register((EndTick)client -> {
+      safe("тики", () -> ClientTickEvents.END_CLIENT_TICK.register((EndTick)client -> {
          Updater.tick();
          ClanBase.tick();
          ClanCheck.tick();
          ClanChecker.tick();
          ClanTimers.tick();
          ClanPresence.tick();
-      });
-      HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(EvoPaths.MOD_ID, "toasts"), (graphics, delta) -> {
+      }));
+      safe("уведомления-hud", () -> HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(EvoPaths.MOD_ID, "toasts"), (graphics, delta) -> {
          if (Minecraft.getInstance().gui.screen() == null) {
             Toasts.render(graphics);
          }
-      });
-      ScreenEvents.AFTER_INIT.register((AfterInit)(client, screen, scaledWidth, scaledHeight) -> {
+      }));
+      safe("кнопка-в-чате", () -> ScreenEvents.AFTER_INIT.register((AfterInit)(client, screen, scaledWidth, scaledHeight) -> {
          ScreenEvents.afterExtract(screen).register((AfterExtract)(s, graphics, mouseX, mouseY, delta) -> {
             graphics.nextStratum();
             Toasts.render(graphics);
@@ -77,10 +90,14 @@ public final class AiHelperClient implements ClientModInitializer {
          if (screen instanceof ChatScreen) {
             AiChatButton.attach(client, screen, scaledWidth);
          }
-      });
+      }));
+
       LOG.info("EvoHelper v{} загружен. Конфиг: {}", Updater.currentVersion(), EvoPaths.root());
-      LOG.info("EvoHelper: клавиша меню {}, игроков в базе {}, ИИ-ключей {}",
-         Keys.open == null ? "не зарегистрирована" : Keys.open.getTranslatedKeyMessage().getString(),
-         ClanBase.all().size(), Config.get().providers.size());
+      LOG.info(
+         "EvoHelper: меню по клавише {}, игроков в базе {}, нейросетей с ключом {}",
+         Keys.open == null ? "НЕ зарегистрировано" : Keys.open.getTranslatedKeyMessage().getString(),
+         ClanBase.all().size(),
+         Config.get().providers.size()
+      );
    }
 }
