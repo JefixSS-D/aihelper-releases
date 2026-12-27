@@ -165,6 +165,7 @@ jobs:
           sha256sum "$JAR" | awk '{print $1}' > "$JAR.sha256"
           gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
           gh release create "$TAG" "$JAR" "$JAR.sha256" \
+            --target "${{ github.sha }}" \
             --title "EvoHelper v$VERSION" \
             --latest \
             --notes "Автосборка из ветки \`${{ github.ref_name }}\`, коммит \`${{ github.sha }}\`.
