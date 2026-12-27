@@ -22,20 +22,50 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Сборка мода
+        id: gradle
+        continue-on-error: true
         run: |
           chmod +x gradlew
-          ./gradlew build --no-daemon --stacktrace
+          ./gradlew build --no-daemon --console=plain --stacktrace > build.log 2>&1
+          echo "exit=$?" >> "$GITHUB_OUTPUT"
 
       - name: Список собранного
         if: always()
         run: ls -l build/libs || true
 
-      - uses: actions/upload-artifact@v4
+      - name: Показать хвост лога
         if: always()
+        run: tail -n 40 build.log || true
+
+      - name: Ошибки в комментарий коммита
+        if: steps.gradle.outputs.exit != '0'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          {
+            echo 'Сборка упала. Ошибки:'
+            echo '```'
+            grep -E "error: |error:|\.java:[0-9]+|FAILURE:|What went wrong|Execution failed|Could not resolve|A problem occurred" build.log | head -n 120
+            echo '```'
+            echo 'Хвост:'
+            echo '```'
+            tail -n 60 build.log
+            echo '```'
+          } > report.md
+          gh api "repos/$REPO/commits/$SHA/comments" -F body=@report.md > /dev/null || \
+          gh api "repos/$REPO/issues/1/comments" -F body=@report.md > /dev/null || true
+
+      - name: Итог
+        if: steps.gradle.outputs.exit != '0'
+        run: exit 1
+
+      - uses: actions/upload-artifact@v4
+        if: success()
         with:
           name: evohelper-jar
           path: build/libs/*.jar
-          if-no-files-found: warn
 
       - name: Публикация релиза с jar
         if: success()
