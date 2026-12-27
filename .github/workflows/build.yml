@@ -1,0 +1,166 @@
+name: build
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Сборка мода
+        id: gradle
+        continue-on-error: true
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon --console=plain --stacktrace > build.log 2>&1
+          echo "exit=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Список собранного
+        if: always()
+        run: ls -l build/libs || true
+
+      - name: Показать хвост лога
+        if: always()
+        run: tail -n 40 build.log || true
+
+      - name: Инвентарь API (что реально есть в 26.2)
+        if: always()
+        run: |
+          python3 - <<'SCRIPT' > api.txt 2>&1
+          import os, zipfile, subprocess
+          jars = []
+          for root in [os.path.expanduser("~/.gradle/caches")]:
+              for dp, _, fs in os.walk(root):
+                  for f in fs:
+                      if f.endswith(".jar"):
+                          jars.append(os.path.join(dp, f))
+          print("jars:", len(jars))
+          targets = [
+              "net/minecraft/client/multiplayer/PlayerInfo.class",
+              "net/minecraft/client/renderer/MultiBufferSource.class",
+              "net/minecraft/client/renderer/LevelRenderer.class",
+          ]
+          found, want = {}, ["WorldRender", "MultiBuffer", "SubmitNode", "RenderTypes"]
+          hits = []
+          for j in jars:
+              try:
+                  with zipfile.ZipFile(j) as z:
+                      ns = set(z.namelist())
+              except Exception:
+                  continue
+              for t in targets:
+                  if t in ns and t not in found:
+                      found[t] = j
+              for n in ns:
+                  if n.endswith(".class") and any(w in n for w in want):
+                      hits.append(n[:-6].replace("/", "."))
+          for t, j in found.items():
+              print("### " + t + "  (" + os.path.basename(j) + ")")
+              try:
+                  r = subprocess.run(["javap", "-classpath", j, t[:-6].replace("/", ".")],
+                                     capture_output=True, text=True, timeout=180)
+                  lines = [l for l in r.stdout.splitlines()
+                           if any(k in l for k in ("class ", "getProfile", "getName", "renderLineBox", "getBuffer", "lines(", "getMainCamera", "bufferSource"))]
+                  print("\n".join(lines[:120]))
+              except Exception as e:
+                  print("javap fail:", e)
+          print("### классы подходящие:")
+          print("\n".join(sorted(set(hits))[:200]))
+          SCRIPT
+          echo "api.txt: $(wc -c < api.txt) байт"
+          head -c 20000 api.txt
+
+      - name: Отчёт в комментарий коммита
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          {
+            echo "exit=${{ steps.gradle.outputs.exit }}"
+            echo 'Файлы:'
+            echo '```'
+            ls -l build/libs || true
+            echo '```'
+            echo 'Ошибки компиляции:'
+            echo '```'
+            grep -A3 -E "error: " build.log | head -n 300
+            echo '```'
+            echo 'Хвост лога:'
+            echo '```'
+            tail -n 20 build.log
+            echo '```'
+            echo 'Артефакт:'
+            echo '```'
+            JAR=$(ls build/libs/*.jar 2>/dev/null | grep -v sources | head -1)
+            if [ -n "$JAR" ]; then
+              echo "jar: $JAR ($(stat -c%s "$JAR") байт)"
+              echo "классов: $(unzip -l "$JAR" | grep -c '\.class')"
+              echo "ассетов: $(unzip -l "$JAR" | grep -c 'assets/')"
+              echo '--- fabric.mod.json:'
+              unzip -p "$JAR" fabric.mod.json | head -12
+              echo '--- ключевые классы:'
+              unzip -l "$JAR" | grep -E 'evo/Clan(Presence|Analyst|Share|Highlight)|AiMenuView' | head -8
+            else
+              echo 'jar не найден'
+            fi
+            echo '```'
+            echo 'API 26.2:'
+            echo '```'
+            head -c 20000 api.txt || true
+            echo '```'
+          } > report.md
+          gh api "repos/$REPO/commits/$SHA/comments" -F body=@report.md > /dev/null || true
+
+      - name: Итог
+        if: steps.gradle.outputs.exit != '0'
+        run: exit 1
+
+      - name: Проверка артефакта
+        if: always()
+        run: |
+          {
+            echo 'Содержимое jar:'
+            echo '```'
+            JAR=$(ls build/libs/*.jar | grep -v sources | head -1)
+            echo "jar: $JAR ($(stat -c%s "$JAR" 2>/dev/null || echo '?') байт)"
+            echo "классов: $(unzip -l "$JAR" | grep -c '\.class')"
+            echo "ассетов: $(unzip -l "$JAR" | grep -c 'assets/')"
+            unzip -p "$JAR" fabric.mod.json | head -20
+            echo '--- наши классы:'
+            unzip -l "$JAR" | grep -E "evo/Clan(Presence|Analyst|Share|Highlight)|AiMenuView.class" | head -10
+            echo '```'
+          } > verify.txt 2>&1
+          cat verify.txt
+
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: evohelper-jar
+          path: build/libs/*.jar
+
+      - name: Публикация релиза с jar
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: EvoHelper build ${{ github.run_number }}
+          body: |
+            Автосборка из ветки `${{ github.ref_name }}`, коммит `${{ github.sha }}`.
+            Скачайте `evohelper-*.jar` (НЕ `-sources`) и положите в папку `mods/`.
+          files: build/libs/*.jar
