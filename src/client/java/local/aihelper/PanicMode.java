@@ -283,7 +283,7 @@ public final class PanicMode {
       Set<Object> evoToRefresh = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
 
       for (int bi = batches.size() - 1; bi >= 0; bi--) {
-         for (PanicMode.SavedBucket b : (List)batches.get(bi)) {
+         for (PanicMode.SavedBucket b : (List<PanicMode.SavedBucket>)(List<?>)batches.get(bi)) {
             Collection<?> col = (Collection<?>)b.colRef().get();
             if (col != null && !b.items().isEmpty()) {
                try {

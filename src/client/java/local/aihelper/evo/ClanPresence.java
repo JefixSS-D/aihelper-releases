@@ -77,6 +77,30 @@ public final class ClanPresence {
 		if (changed) ClanBase.requestSave();
 	}
 
+	/** Цвет метки игрока: враг / союзник / цвет клана / по умолчанию. */
+	public static int colorFor(String nick) {
+		EvoConfig cfg = EvoConfig.get();
+		if (cfg.enemies.contains(nick)) return EvoConfig.parseHex(cfg.enemy_color, 0xFF5252);
+		if (cfg.friends.contains(nick)) return EvoConfig.parseHex(cfg.friend_color, 0x4CD964);
+		int fallback = EvoConfig.parseHex(cfg.default_clan_color, 0x4DA3FF);
+		ClanPlayer p = ClanBase.get(nick);
+		if (p != null && p.hasClan()) return EvoConfig.parseHex(cfg.clanColorHex(p.clan), fallback);
+		return fallback;
+	}
+
+	/** Имя из профиля: в новых версиях authlib аксессор переименован, читаем через reflection. */
+	private static String profileName(Object profile) {
+		if (profile == null) return "";
+		for (String m : new String[]{"name", "getName"}) {
+			try {
+				Object v = profile.getClass().getMethod(m).invoke(profile);
+				if (v instanceof String str && !str.isBlank()) return str;
+			} catch (Throwable ignored) {
+			}
+		}
+		return "";
+	}
+
 	/** Ники из таб-листа; пусто, если сервер список не отдаёт. */
 	private static Set<String> scan() {
 		Set<String> out = new HashSet<>();
@@ -90,7 +114,8 @@ public final class ClanPresence {
 		}
 		for (PlayerInfo info : list) {
 			try {
-				out.add(info.getProfile().getName().toLowerCase(Locale.ROOT));
+				String name = profileName(info.getProfile());
+				if (!name.isBlank()) out.add(name.toLowerCase(Locale.ROOT));
 			} catch (Throwable ignored) {
 			}
 		}
