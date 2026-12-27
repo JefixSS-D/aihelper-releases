@@ -47,7 +47,7 @@ public final class EvoBoot {
       }
    }
 
-   private static void write(String text) {
+   private static void write(String text) throws java.io.IOException {
       Path dir = EvoPaths.root();
       Files.createDirectories(dir);
       Path log = dir.resolve("boot.log");
