@@ -267,6 +267,8 @@ public final class StealthOverlay {
          if (!canTryOverlay()) {
             client.gui.setScreen(new EvoScreen());
          } else {
+            WinCapture.prepareHeadlessIfWindows();
+            preloadAsync();
             openOverlay(client);
          }
       }

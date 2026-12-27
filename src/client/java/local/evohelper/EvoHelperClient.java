@@ -52,7 +52,9 @@ public final class EvoHelperClient implements ClientModInitializer {
    }
 
    private void init() {
-      safe("windows", WinCapture::prepareHeadlessIfWindows);
+      // Ничего оконного/AWT-шного до CLIENT_STARTED: любое касание AWT до glfwInit
+      // роняет игру с "GLFW library is not initialized". Подготовка headless теперь
+      // выполняется в момент реального открытия оверлея.
       safe("настройки", Config::load);
       safe("конфиг кланов", EvoConfig::load);
       safe("база игроков", ClanBase::load);

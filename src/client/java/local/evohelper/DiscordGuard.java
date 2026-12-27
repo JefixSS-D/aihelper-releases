@@ -52,7 +52,6 @@ public final class DiscordGuard {
             return t;
          });
          exec.scheduleWithFixedDelay(DiscordGuard::pollSafe, 500L, 45L, TimeUnit.MILLISECONDS);
-         StealthOverlay.preloadAsync();
       }
    }
 
