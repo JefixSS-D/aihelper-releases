@@ -284,7 +284,7 @@ public final class Updater {
             } finally {
                BUSY.set(false);
             }
-         }, "aihelper-updater");
+         }, "evohelper-updater");
          t.setDaemon(true);
          t.start();
       }
@@ -364,7 +364,7 @@ public final class Updater {
             } finally {
                BUSY.set(false);
             }
-         }, "aihelper-updater");
+         }, "evohelper-updater");
          t.setDaemon(true);
          t.start();
       }

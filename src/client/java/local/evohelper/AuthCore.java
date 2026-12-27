@@ -24,9 +24,9 @@ public final class AuthCore {
       String id = clean(machineId);
       String base;
       if (!id.isEmpty()) {
-         base = "aihelper-hwid-v1|id|" + clean(osName) + "|" + clean(osArch) + "|" + clean(userName) + "|" + id;
+         base = "evohelper-hwid-v1|id|" + clean(osName) + "|" + clean(osArch) + "|" + clean(userName) + "|" + id;
       } else {
-         base = "aihelper-hwid-v1|host|" + clean(osName) + "|" + clean(osArch) + "|" + clean(userName) + "|" + clean(fallbackHost);
+         base = "evohelper-hwid-v1|host|" + clean(osName) + "|" + clean(osArch) + "|" + clean(userName) + "|" + clean(fallbackHost);
       }
 
       return sha256Hex(base);

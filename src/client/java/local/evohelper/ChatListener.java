@@ -38,7 +38,7 @@ public final class ChatListener {
    private static int inFlight = 0;
    private static int nextId = 1;
    private static final ScheduledExecutorService LATER = Executors.newSingleThreadScheduledExecutor(r -> {
-      Thread t = new Thread(r, "aihelper-send");
+      Thread t = new Thread(r, "evohelper-send");
       t.setDaemon(true);
       return t;
    });

@@ -26,7 +26,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class EvoAiClient {
    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10L)).build();
    private static final ExecutorService POOL = Executors.newCachedThreadPool(r -> {
-      Thread t = new Thread(r, "aihelper-http");
+      Thread t = new Thread(r, "evohelper-http");
       t.setDaemon(true);
       return t;
    });

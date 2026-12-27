@@ -38,7 +38,7 @@ public final class AuthManager {
    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8L)).followRedirects(Redirect.NEVER).build();
    private static final ExecutorService POOL = Executors.newSingleThreadExecutor(r -> {
-      Thread t = new Thread(r, "aihelper-auth");
+      Thread t = new Thread(r, "evohelper-auth");
       t.setDaemon(true);
       return t;
    });

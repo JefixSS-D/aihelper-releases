@@ -11,7 +11,7 @@ import javax.sound.sampled.SourceDataLine;
 public final class Sounds {
    public static final String[] STYLE_NAMES = new String[]{"Мягкий", "Звонкий", "Двойной пинг"};
    private static final ExecutorService POOL = Executors.newSingleThreadExecutor(r -> {
-      Thread t = new Thread(r, "aihelper-sound");
+      Thread t = new Thread(r, "evohelper-sound");
       t.setDaemon(true);
       return t;
    });

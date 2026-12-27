@@ -47,7 +47,7 @@ public final class DiscordGuard {
    public static synchronized void start() {
       if (WinCapture.isWindows() && exec == null) {
          exec = Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread t = new Thread(r, "aihelper-discord-guard");
+            Thread t = new Thread(r, "evohelper-discord-guard");
             t.setDaemon(true);
             return t;
          });

@@ -128,7 +128,7 @@ public final class StealthOverlay {
                ensureInitialMetrics();
             } catch (Throwable var1) {
             }
-         }, "aihelper-overlay-warmup");
+         }, "evohelper-overlay-warmup");
          t.setDaemon(true);
          t.setPriority(1);
          t.start();
@@ -241,7 +241,7 @@ public final class StealthOverlay {
    private static synchronized void ensureRenderLoop() {
       if (renderExec == null) {
          renderExec = Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread t = new Thread(r, "aihelper-overlay");
+            Thread t = new Thread(r, "evohelper-overlay");
             t.setDaemon(true);
             return t;
          });
