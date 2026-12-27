@@ -116,6 +116,23 @@ jobs:
         if: steps.gradle.outputs.exit != '0'
         run: exit 1
 
+      - name: Проверка артефакта
+        if: always()
+        run: |
+          {
+            echo 'Содержимое jar:'
+            echo '```'
+            JAR=$(ls build/libs/*.jar | grep -v sources | head -1)
+            echo "jar: $JAR ($(stat -c%s "$JAR" 2>/dev/null || echo '?') байт)"
+            echo "классов: $(unzip -l "$JAR" | grep -c '\.class')"
+            echo "ассетов: $(unzip -l "$JAR" | grep -c 'assets/')"
+            unzip -p "$JAR" fabric.mod.json | head -20
+            echo '--- наши классы:'
+            unzip -l "$JAR" | grep -E "evo/Clan(Presence|Analyst|Share|Highlight)|AiMenuView.class" | head -10
+            echo '```'
+          } > verify.txt 2>&1
+          cat verify.txt
+
       - uses: actions/upload-artifact@v4
         if: success()
         with:
