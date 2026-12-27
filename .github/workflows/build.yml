@@ -107,7 +107,18 @@ jobs:
             echo '```'
             echo 'Артефакт:'
             echo '```'
-            cat verify.txt 2>/dev/null || echo 'нет данных'
+            JAR=$(ls build/libs/*.jar 2>/dev/null | grep -v sources | head -1)
+            if [ -n "$JAR" ]; then
+              echo "jar: $JAR ($(stat -c%s "$JAR") байт)"
+              echo "классов: $(unzip -l "$JAR" | grep -c '\.class')"
+              echo "ассетов: $(unzip -l "$JAR" | grep -c 'assets/')"
+              echo '--- fabric.mod.json:'
+              unzip -p "$JAR" fabric.mod.json | head -12
+              echo '--- ключевые классы:'
+              unzip -l "$JAR" | grep -E 'evo/Clan(Presence|Analyst|Share|Highlight)|AiMenuView' | head -8
+            else
+              echo 'jar не найден'
+            fi
             echo '```'
             echo 'API 26.2:'
             echo '```'
