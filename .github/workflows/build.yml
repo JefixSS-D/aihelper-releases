@@ -37,25 +37,29 @@ jobs:
         if: always()
         run: tail -n 40 build.log || true
 
-      - name: Ошибки в комментарий коммита
-        if: steps.gradle.outputs.exit != '0'
+      - name: Отчёт в комментарий коммита
+        if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SHA: ${{ github.sha }}
           REPO: ${{ github.repository }}
         run: |
           {
-            echo 'Сборка упала. Ошибки:'
+            echo "exit=${{ steps.gradle.outputs.exit }}"
+            echo 'Файлы:'
             echo '```'
-            grep -E "error: |error:|\.java:[0-9]+|FAILURE:|What went wrong|Execution failed|Could not resolve|A problem occurred" build.log | head -n 120
+            ls -l build/libs || true
             echo '```'
-            echo 'Хвост:'
+            echo 'Ошибки компиляции:'
             echo '```'
-            tail -n 60 build.log
+            grep -E "error: |error:|\.java:[0-9]+|FAILURE:|What went wrong|Execution failed|A problem occurred|BUILD SUCCESSFUL|BUILD FAILED" build.log | head -n 120
+            echo '```'
+            echo 'Хвост лога:'
+            echo '```'
+            tail -n 50 build.log
             echo '```'
           } > report.md
-          gh api "repos/$REPO/commits/$SHA/comments" -F body=@report.md > /dev/null || \
-          gh api "repos/$REPO/issues/1/comments" -F body=@report.md > /dev/null || true
+          gh api "repos/$REPO/commits/$SHA/comments" -F body=@report.md > /dev/null || true
 
       - name: Итог
         if: steps.gradle.outputs.exit != '0'
