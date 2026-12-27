@@ -154,6 +154,24 @@ jobs:
           name: evohelper-jar
           path: build/libs/*.jar
 
+      - name: Проверка метаданных в jar (fabric.mod.json)
+        run: |
+          JAR=$(ls build/libs/*.jar | grep -v sources | head -1)
+          python3 - "$JAR" <<'PY'
+          import sys, zipfile, json
+          jar = sys.argv[1]
+          with zipfile.ZipFile(jar) as z:
+              raw = z.read("fabric.mod.json").decode("utf-8")
+          data = json.loads(raw)          # упадёт, если JSON битый
+          print("id:", data.get("id"))
+          print("version:", data.get("version"))
+          print("entrypoint:", data.get("entrypoints"))
+          print("depends:", data.get("depends"))
+          assert data.get("id") == "evohelper", "неверный id"
+          assert "${" not in str(data.get("version")), "версия не подставилась"
+          assert data.get("entrypoints", {}).get("client"), "нет client-энтрипоинта"
+          PY
+
       - name: Публикация релиза с jar
         if: success()
         env:
