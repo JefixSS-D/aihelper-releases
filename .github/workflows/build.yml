@@ -95,6 +95,37 @@ jobs:
                       except Exception as e:
                           print("javap fail:", e)
                   break
+          want_cls = {
+              "net/minecraft/client/renderer/entity/EntityRenderer.class": "рендер сущностей",
+              "net/minecraft/client/renderer/MultiBufferSource.class": "MultiBufferSource",
+              "net/minecraft/client/renderer/SubmitNodeCollector.class": "SubmitNodeCollector",
+              "net/minecraft/client/renderer/entity/state/EntityRenderState.class": "EntityRenderState",
+              "com/mojang/blaze3d/systems/RenderSystem.class": "RenderSystem",
+          }
+          for j in jars:
+              try:
+                  with zipfile.ZipFile(j) as z:
+                      ns = set(z.namelist())
+              except Exception:
+                  continue
+              if "net/minecraft/client/renderer/entity/EntityRenderer.class" in ns:
+                  for entry, label in want_cls.items():
+                      if entry not in ns:
+                          print("### НЕТ в 26.2:", entry)
+                          continue
+                      cls = entry[:-6].replace("/", ".")
+                      try:
+                          r = subprocess.run(["javap", "-p", "-classpath", j, cls],
+                                             capture_output=True, text=True, timeout=180)
+                          lines = [l.strip() for l in r.stdout.splitlines()
+                                   if any(k in l for k in ("render", "submit", "updateRenderState", "setShaderColor",
+                                                           "MultiBufferSource", "VertexConsumer", "outline", "Color",
+                                                           "tint", "Shade"))]
+                          print("### " + label + " (" + cls + "):")
+                          print("\n".join(lines[:40]))
+                      except Exception as e:
+                          print("javap fail:", e)
+                  break
           print("### классы подходящие:")
           print("\n".join(sorted(set(hits))[:200]))
           SCRIPT
