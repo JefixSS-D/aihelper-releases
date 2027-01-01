@@ -32,6 +32,16 @@ public final class ClanOutline {
             state.outlineColor = 0;
             return;
          }
+
+         // Демка (шаринг экрана в Discord): подсветка гаснет вместе с окном мода.
+         // Плюс общий выключатель «скрывать при записи» из настроек.
+         local.evohelper.Config main = local.evohelper.Config.get();
+         boolean sharing = local.evohelper.DiscordGuard.isSharing();
+         boolean hideForCapture = main.hide_on_capture && (!main.stealth_only_on_share || sharing);
+         if (sharing || hideForCapture || main.dnd) {
+            state.outlineColor = 0;
+            return;
+         }
          if (!(entity instanceof Player player)) {
             return;
          }
