@@ -34,7 +34,21 @@ public final class WinCapture {
       "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\screenCapture\\NonPackaged",
       "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\screenCapture"
    };
-   private static final String[] DISCORD_KEYS = new String[]{"discord", "vesktop", "equibop", "armcord", "legcord", "betterdiscord", "vencord", "dorion"};
+   private static final String[] DISCORD_KEYS = new String[]{
+      "discord",
+      "vesktop",
+      "equibop",
+      "armcord",
+      "legcord",
+      "betterdiscord",
+      "vencord",
+      "dorion",
+      "phoenix",
+      "rustcord",
+      "dolphin",
+      "abaddon",
+      "webcord"
+   };
    private static final String[] OBS_KEYS = new String[]{"obs64", "obs32", "obs-studio"};
    private static final String[] OTHER_CAPTURE_KEYS = new String[]{
       "streamlabs",
@@ -836,7 +850,11 @@ public final class WinCapture {
                                     String lower = subName.toLowerCase(Locale.ROOT);
                                     boolean isDiscord = includeDiscord && containsAny(lower, DISCORD_KEYS);
                                     boolean isObs = includeObs && containsAny(lower, OBS_KEYS);
-                                    boolean isOther = includeOther && containsAny(lower, OTHER_CAPTURE_KEYS);
+                                    // Режим "любой захват": имя программы не важно — если
+                                    // Windows сообщает, что кто-то прямо сейчас пишет экран,
+                                    // прячемся. Именно так ловится Discord Phoenix (Rust, GPUI),
+                                    // RustCord, браузеры и всё остальное мимо списка имён.
+                                    boolean isOther = includeOther;
                                     if (isDiscord || isObs || isOther) {
                                        MemorySegment subSeg = arena.allocateFrom(subName, StandardCharsets.UTF_16LE);
                                        if ((int)regOpenKeyExW.invokeExact(hKey, subSeg, 0, 131353, subKeyOut) == 0) {

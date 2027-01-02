@@ -2768,7 +2768,7 @@ public final class EvoMenuView {
                            + DiscordGuard.source()
                            + ") — [AI]-сообщения скрыты"
                            + (wdaKept ? ", скрытое окно WDA открыто только для вас." : ".")
-                        : "Discord / OBS: не обнаружены (логи Discord и OBS Studio, ConsentStore и окна Discord).",
+                        : "Захват не обнаружен: ни один процесс не пишет экран (ConsentStore, окна, логи, DLL-хук). Ручной режим — клавиша демки.",
                      y,
                      ds ? -298619 : -10194810
                   )
@@ -2809,7 +2809,7 @@ public final class EvoMenuView {
                );
                y = this.toggle(
                   g,
-                  "Скрывать также при браузере / Zoom",
+                  "Прятаться при любом захвате экрана",
                   cfg.auto_hide_on_any_capture,
                   y,
                   mx,
@@ -2819,8 +2819,8 @@ public final class EvoMenuView {
                      Config.save();
                      this.flash(
                         cfg.auto_hide_on_any_capture
-                           ? "Авто-скрытие включено также для браузеров, Streamlabs, Zoom/Teams"
-                           : "Браузеры/Zoom выключены (Discord и OBS работают отдельно)",
+                           ? "Включено: прячемся, когда любая программа (Phoenix, RustCord, браузер, Streamlabs, Zoom) реально пишет экран"
+                           : "Выключено: следим только за Discord (включая Phoenix/RustCord), OBS и DLL-хуком",
                         cfg.auto_hide_on_any_capture ? -13315175 : -6642248
                      );
                   }
