@@ -2691,6 +2691,24 @@ public final class EvoMenuView {
 
             y = this.toggle(
                g,
+               "Ловить демку по DLL-хуку (Discord/OBS)",
+               cfg.auto_hide_on_hook_dll,
+               y,
+               mx,
+               my,
+               () -> {
+                  cfg.auto_hide_on_hook_dll = !cfg.auto_hide_on_hook_dll;
+                  Config.save();
+                  this.flash(
+                     cfg.auto_hide_on_hook_dll
+                        ? "Включено: демка ловится, когда Discord/OBS внедрили свой хук захвата в игру"
+                        : "Выключено: демка ловится только по логам и реестру Windows",
+                     cfg.auto_hide_on_hook_dll ? -13315175 : -6642248
+                  );
+               }
+            );
+            y = this.toggle(
+               g,
                "Демка сейчас (ручной режим)",
                DiscordGuard.isManual(),
                y,

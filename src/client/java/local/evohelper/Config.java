@@ -104,6 +104,8 @@ public final class Config {
    public boolean auto_hide_on_discord_share = true;
    public boolean auto_hide_on_obs = true;
    public boolean auto_hide_on_any_capture = false;
+   /** Ловить демку по DLL-хуку захвата, который Discord/OBS грузят в процесс игры. */
+   public boolean auto_hide_on_hook_dll = true;
    public boolean keep_stealth_overlay_on_share = true;
    public boolean auto_restore_after_share = true;
    public int overlay_x = -1;
@@ -412,6 +414,11 @@ public final class Config {
       if (this.filter_rules_version < 7) {
          this.auto_hide_on_obs = true;
          this.filter_rules_version = 7;
+      }
+
+      if (this.filter_rules_version < 8) {
+         this.auto_hide_on_hook_dll = true;
+         this.filter_rules_version = 8;
       }
 
       this.chat_context_lines = Math.max(0, Math.min(25, this.chat_context_lines));

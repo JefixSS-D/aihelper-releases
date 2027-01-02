@@ -18,6 +18,8 @@ public final class DiscordGuard {
    private static long lastSlowCheckMs = 0L;
    private static String lastSlowHit = null;
    private static boolean prevFastActive = false;
+   private static long shareStartMs = 0L;
+   private static long lastShareLogMs = 0L;
 
    private DiscordGuard() {
    }
@@ -135,17 +137,35 @@ public final class DiscordGuard {
             detected = lastSlowHit;
          }
 
+         if (detected == null && cfg.auto_hide_on_hook_dll) {
+            detected = WinCapture.detectInjectedHook(cfg.auto_hide_on_discord_share, cfg.auto_hide_on_obs);
+         }
+
          boolean nowSharing = detected != null;
          if (nowSharing) {
             quietSinceMs = 0L;
             if (!sharing) {
                sharing = true;
                source = detected;
+               shareStartMs = now;
+               lastShareLogMs = now;
                EvoHelperClient.LOG
                   .info("Screen share detected ({}) — hiding instantly & purging AI messages (keepStealth={})", detected, cfg.keep_stealth_overlay_on_share);
                PanicMode.hideForStream(cfg.keep_stealth_overlay_on_share);
             } else {
                source = detected;
+            }
+
+            if (now - lastShareLogMs >= 10000L) {
+               lastShareLogMs = now;
+               EvoHelperClient.LOG
+                  .info(
+                     "Демка активна {} с (источник={}, discordHook={}, obsHook={}) — меню и подсветка скрыты",
+                     (now - shareStartMs) / 1000L,
+                     source,
+                     WinCapture.isDiscordHookLoaded(),
+                     WinCapture.isObsHookLoaded()
+                  );
             }
          } else if (sharing) {
             if (quietSinceMs == 0L) {

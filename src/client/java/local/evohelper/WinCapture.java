@@ -483,11 +483,32 @@ public final class WinCapture {
       return null;
    }
 
-   private static boolean isDiscordHookLoaded() {
+   /**
+    * Хук захвата, загруженный прямо в процесс игры: Discord (DiscordHook64.dll)
+    * или OBS (graphics-hook64.dll). Это единственный признак, который Discord
+    * оставляет на своей стороне, поэтому он идёт как резервный источник.
+    */
+   public static String detectInjectedHook(boolean includeDiscord, boolean includeObs) {
+      if (!IS_WINDOWS) {
+         return null;
+      }
+
+      if (includeDiscord && isDiscordHookLoaded()) {
+         return "discord-hook";
+      }
+
+      if (includeObs && isObsHookLoaded()) {
+         return "obs-hook";
+      }
+
+      return null;
+   }
+
+   public static boolean isDiscordHookLoaded() {
       return isModuleLoaded("DiscordHook64.dll", "DiscordHook.dll");
    }
 
-   private static boolean isObsHookLoaded() {
+   public static boolean isObsHookLoaded() {
       return isModuleLoaded("graphics-hook64.dll", "graphics-hook32.dll");
    }
 
