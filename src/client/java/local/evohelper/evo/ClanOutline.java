@@ -61,6 +61,19 @@ public final class ClanOutline {
             return;
          }
 
+         // Только если игрок реально виден от первого лица. Стоишь за стеной —
+         // подсветки нет, даже если в F5 камера смотрит через эту стену.
+         boolean seen;
+         try {
+            seen = mc.player.hasLineOfSight(player);
+         } catch (Throwable t) {
+            seen = false;
+         }
+         if (!seen) {
+            state.outlineColor = 0;
+            return;
+         }
+
          int rgb = ClanPresence.colorFor(nick);
          int alpha = Math.max(48, Math.min(255, Math.round(cfg.highlight_alpha / 100.0F * 255.0F)));
          state.outlineColor = (alpha << 24) | (rgb & 0xFFFFFF);
