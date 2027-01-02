@@ -10,6 +10,7 @@ public final class DiscordGuard {
    private static final long RESTORE_DEBOUNCE_MS = 1200L;
    private static volatile ScheduledExecutorService exec;
    private static volatile boolean sharing = false;
+   private static volatile boolean manual = false;
    private static volatile String source = "";
    private static volatile String lastDiag = "";
    private static volatile boolean startupLogged = false;
@@ -22,7 +23,35 @@ public final class DiscordGuard {
    }
 
    public static boolean isSharing() {
-      return sharing;
+      return sharing || manual;
+   }
+
+   /** Ручной режим "демка": включается клавишей и галочкой в меню. */
+   public static boolean isManual() {
+      return manual;
+   }
+
+   public static void setManual(boolean on) {
+      if (manual == on) {
+         return;
+      }
+
+      manual = on;
+      Config cfg = Config.get();
+      if (on) {
+         source = "manual";
+         EvoHelperClient.LOG.info("Демка включена вручную — меню, тосты, сообщения и подсветка скрыты");
+         PanicMode.hideForStream(cfg.keep_stealth_overlay_on_share);
+      } else {
+         source = "";
+         EvoHelperClient.LOG.info("Демка выключена вручную — возвращаю меню и подсветку");
+         PanicMode.restoreAfterStream();
+      }
+   }
+
+   public static boolean toggleManual() {
+      setManual(!manual);
+      return manual;
    }
 
    public static String source() {
@@ -125,7 +154,7 @@ public final class DiscordGuard {
                sharing = false;
                source = "";
                quietSinceMs = 0L;
-               if (cfg.auto_restore_after_share) {
+               if (cfg.auto_restore_after_share && !manual) {
                   PanicMode.restoreAfterStream();
                } else {
                   EvoHelperClient.LOG.info("Screen share ended (auto-restore disabled)");

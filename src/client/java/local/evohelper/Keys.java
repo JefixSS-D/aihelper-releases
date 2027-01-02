@@ -12,6 +12,7 @@ import net.minecraft.resources.Identifier;
 
 public final class Keys {
    public static KeyMapping open;
+   public static KeyMapping demo;
    private static boolean restoreHeld = false;
 
    private Keys() {
@@ -170,6 +171,7 @@ public final class Keys {
    static void register() {
       Category category = Category.register(Identifier.fromNamespaceAndPath(EvoPaths.MOD_ID, "main"));
       open = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.evohelper.open", Type.KEYSYM, 78, category));
+      demo = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.evohelper.demo", Type.KEYSYM, 295, category));
       ClientTickEvents.END_CLIENT_TICK.register((EndTick)client -> {
          boolean safe = Config.get().safe_mode;
 
@@ -197,6 +199,12 @@ public final class Keys {
                   "EvoHelper: клавиша {} нажата, но меню не открылось (safe_mode={}, menu_in_safe_mode={})",
                   new Object[]{openKeyLabel(), safe, Config.get().menu_in_safe_mode}
                );
+            }
+         }
+
+         if (demo != null) {
+            while (demo.consumeClick()) {
+               DiscordGuard.toggleManual();
             }
          }
 

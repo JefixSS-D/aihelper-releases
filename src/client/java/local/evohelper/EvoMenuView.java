@@ -2691,6 +2691,23 @@ public final class EvoMenuView {
 
             y = this.toggle(
                g,
+               "Демка сейчас (ручной режим)",
+               DiscordGuard.isManual(),
+               y,
+               mx,
+               my,
+               () -> {
+                  boolean on = DiscordGuard.toggleManual();
+                  this.flash(
+                     on
+                        ? "Демка включена: меню, тосты, сообщения и подсветка скрыты. Выключить — та же галочка или клавиша."
+                        : "Демка выключена: меню и подсветка вернулись.",
+                     on ? -13315175 : -6642248
+                  );
+               }
+            );
+            y = this.toggle(
+               g,
                "Авто-скрытие при демке в Discord",
                cfg.auto_hide_on_discord_share,
                y,

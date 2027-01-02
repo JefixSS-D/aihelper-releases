@@ -450,18 +450,6 @@ public final class WinCapture {
          }
       }
 
-      // Самое надёжное: в процесс игры уже загружен хук захвата Discord/OBS.
-      // Логи Discord пишутся не всегда (в них бывает только "stop"), окно стрима
-      // не находится, а реестровые метки успевают протухнуть — тогда раньше
-      // детект молчал и скрытие "на демке" не срабатывало вообще.
-      if (includeDiscord && isDiscordHookLoaded()) {
-         return "discord-hook";
-      }
-
-      if (includeObs && isObsHookLoaded()) {
-         return "obs-hook";
-      }
-
       return null;
    }
 
